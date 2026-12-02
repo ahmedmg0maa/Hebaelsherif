@@ -72,9 +72,16 @@ function fixtureId(value) {
 function restoreExistingLearningGrants() {
   // The existing Heba project gives service_role table privileges; fresh Supabase projects no longer do this by default.
   // Reproduce the privileges for the tables this test uses. Existing row policies and RPC checks remain active.
-  const shared = 'public.profiles, public.admin_roles, public.products, public.courses, public.course_modules, public.course_lessons, public.lesson_resources, public.course_enrollments, public.books, public.book_access, public.book_files, public.media_assets, public.media_usages'
+  const shared = ['profiles', 'admin_roles', 'products', 'courses', 'course_modules', 'course_lessons', 'lesson_resources',
+    'course_enrollments', 'books', 'book_access', 'book_files', 'media_assets', 'media_usages']
+    .map(table => `public.${table}`).join(', ')
+  const portal = ['payments', 'orders', 'bookings', 'reviews', 'contact_messages', 'course_progress', 'lesson_progress',
+    'course_notes', 'certificates', 'notifications', 'site_settings', 'offers', 'feature_flags', 'order_items',
+    'workshop_registrations', 'workshops', 'booking_events', 'booking_reschedule_requests', 'pages']
+    .map(table => `public.${table}`).join(', ')
   fixtureSql('Load existing project ACLs into the disposable database', `
-    grant select on ${shared} to anon, authenticated;
+    grant select on ${shared}, ${portal} to anon, authenticated;
+    grant select on ${portal} to service_role;
     grant select, insert, update, delete on ${shared}, public.admin_sessions, public.admin_security_events, public.audit_logs to service_role;
   `)
 }
@@ -99,7 +106,8 @@ async function appContext(browser, base) {
   return context
 }
 async function openEditor(page, base, name, title, slug) {
-  await page.goto(new URL(`/admin/${name}`, base).href)
+  const response = await page.goto(new URL(`/admin/${name}`, base).href)
+  assert.equal(response.status(), 200, `Admin ${name} page did not load`)
   const label = name === 'courses' ? 'إضافة دورة جديدة' : 'إضافة كتاب جديد'
   const details = page.locator('details').filter({ has: page.getByText(label, { exact: true }) }).first()
   await details.locator('summary').first().click()
@@ -222,6 +230,8 @@ try {
   await admin.waitForURL(current => current.pathname === '/admin/courses', { timeout: 30_000 })
   assert.equal(fixtureSql('Read the bound owner application session', `select count(*) from public.admin_sessions
     where user_id=${fixtureId(owner.id)} and password_verified_at is not null and auth_session_id is not null and revoked_at is null;`), '1')
+  console.log('PASS owner: browser sign-in created a verified, bound Admin session.')
+  phase = 'course creation in the owner browser'
   await openEditor(admin, base, 'courses', courseTitle, courseSlug)
   const course = await ok(service.from('courses').select('id,product_id').eq('slug', courseSlug).single(), 'Read stored course')
   setupCover(course.id, course.product_id, 'course', assetId)
