@@ -143,13 +143,17 @@ async function installLesson(page, title, text, preview) {
   await form.locator('[name=title]').fill(title)
   if (preview) await form.locator('[name=is_preview]').check()
   await form.getByRole('button', { name: 'إضافة الدرس', exact: true }).click()
-  await expect(form.getByText('أُضيف الدرس.', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect.poll(async () => Boolean(await ok(service.from('course_lessons').select('id').eq('title', title).maybeSingle(), 'Read the new lesson')), { timeout: 12_000 }).toBe(true)
   await page.reload()
   const row = page.locator('li').filter({ hasText: title }).filter({ has: page.getByText('نص الدرس ومعاينته', { exact: true }) }).first()
   await row.getByText('نص الدرس ومعاينته', { exact: true }).click()
   await row.locator('[name=description]').fill(text)
   await row.getByRole('button', { name: 'حفظ نص الدرس' }).click()
-  await expect(row.getByText('حُفظ نص الدرس وسُجّل التعديل.', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect.poll(async () => (await ok(service.from('course_lessons').select('description').eq('title', title).single(), 'Read saved lesson text')).description,
+    { timeout: 12_000 }).toBe(text)
+  await page.reload()
+  await row.getByText('نص الدرس ومعاينته', { exact: true }).click()
+  await expect(row.locator('[name=description]')).toHaveValue(text)
   return row
 }
 
