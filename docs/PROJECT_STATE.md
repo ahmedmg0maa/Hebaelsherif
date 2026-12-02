@@ -1,3 +1,9 @@
+# EPUB and video acceptance on Cloudflare (2026-12-02)
+
+The isolated [EPUB and WebM acceptance](https://github.com/ahmedmg0maa/Hebaelsherif/actions/runs/46920339033) passed in Chrome on Workerd with real Auth, PostgREST and Storage and synthetic owner, entitled customer and unrelated customer accounts. The owner uploaded a valid EPUB 3 archive and a generated VP8 WebM. Private Admin review returned the original EPUB bytes and played the saved video. After publishing, the entitled customer downloaded the EPUB through the library and played the video in the classroom. A byte-range request matched the uploaded video. The guest and unrelated account were denied, direct protected Storage access was denied, and entitlement revocation blocked both files.
+
+Cloudflare deployed clean commit `7f1eb6e` at 17:58 Cairo, Worker version `4b80a16f-f4e6-416a-a8f6-530eabb6209d`, to 100% of apex and www traffic. Read-only checks on both hosts confirmed the release stamp, public book and course details, and guest denial on the private EPUB, video and Admin preview endpoints. The lesson route reuses the protected streaming transport and no production fixtures or database migrations were needed. The previous Worker version is `edbc78aa-adc9-4520-85d3-61e7ab4bee28`.
+
 # Courses and books on Cloudflare (2026-12-02)
 
 The learning release continues on `roadmap-media-admin`. Book PDF and EPUB downloads and uploaded lesson resources are delivered by authenticated application routes. The routes check entitlement and stream the protected files without exposing a reusable provider URL. Admin file review requires the current Admin session and `learning.manage`. The public outline exposes the order and titles of published courses and only the bodies expressly marked as previews. Entitled customers retain classroom access after a course is unlisted.

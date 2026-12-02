@@ -6,6 +6,8 @@
 
 Deploy this slice only after the real Workerd run passes. Inspect the current lesson read policies and preserve their definitions before applying only `113_learning_public_outline_privacy.sql`. Promote the tested Worker and verify the live catalog, public outline, both hostnames and private-route denial. In a code rollback, keep the stricter lesson policy and safe view. The prior public reader can temporarily omit outlines until the forward-compatible reader is served again.
 
+The same Workerd workflow generates a valid EPUB 3 fixture and records a short VP8 WebM in Chrome. Acceptance covers Admin upload and private review, publish visibility, an actual library download, browser video playback and byte-range delivery. Synthetic guest and authenticated non-entitled checks, direct Storage denial and entitlement revocation cover both formats. The EPUB review is a private download of the saved file. MP4 and MOV playback are outside this browser case.
+
 ## Admin workflows — 2026-10-17
 
 `tests/sql/connected-booking-request-smoke.sql` always rolls back and covers the actual priced-request RPC, price snapshot/no financial order, ownership, idempotency/conflicting retry, one pending request, disabled mode, expiry, governed Admin confirmation and customer cancellation. Test on a restored database first. `verify-phase8-workflows-local.mjs` also exercises the actual action's request/package/free mode choice and both customer/Admin invalidation. Neither test is a browser acceptance claim.

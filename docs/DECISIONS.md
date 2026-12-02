@@ -943,3 +943,7 @@ Save one JPEG, PNG or WebP image up to 500,000 bytes with the same version-check
 
 Keep the existing learning identities, entitlements and protected storage. Restrict raw lesson rows and publish a deliberate, read-only outline with free preview text. Stream uploaded books and lesson resources through the authorized application route, using private non-cacheable responses. An Admin can review a bound file with `learning.manage`. Unlisting protects catalog visibility while purchased access continues until entitlement is explicitly revoked. Use a disposable real provider stack and Cloudflare Workerd to verify the full workflow before promoting the Worker.
 
+## 2026-12-02 — Protected video in free operation
+
+Send stored lesson video through the shared protected streaming transport. Each byte-range request retains the existing entitlement and admission check. The transport accepts the configured Storage origin, rejects redirects and serves private non-cacheable responses. The EPUB and WebM browser acceptance runs within the disposable provider stack.
+
