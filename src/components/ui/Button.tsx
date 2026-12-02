@@ -31,6 +31,7 @@ type ButtonProps = {
   className?: string
   href?: string
   target?: string
+  documentNavigation?: boolean
   type?: 'button' | 'submit' | 'reset'
   disabled?: boolean
   onClick?: React.MouseEventHandler<HTMLButtonElement>
@@ -43,6 +44,7 @@ export function Button({
   className,
   href,
   target,
+  documentNavigation = false,
   type = 'button',
   disabled,
   onClick,
@@ -51,8 +53,10 @@ export function Button({
   const cls = cn(base, variants[variant], sizes[size], className)
 
   if (href !== undefined) {
+    const rel = target === '_blank' ? 'noopener noreferrer' : undefined
+    if (documentNavigation) return <a href={href} target={target} rel={rel} className={cls}>{children}</a>
     return (
-      <Link prefetch={false} href={href} target={target} rel={target === '_blank' ? 'noopener noreferrer' : undefined} className={cls}>
+      <Link prefetch={false} href={href} target={target} rel={rel} className={cls}>
         {children}
       </Link>
     )

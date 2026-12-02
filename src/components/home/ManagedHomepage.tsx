@@ -54,14 +54,14 @@ function HomeHeader({ content, visible }: { content: LiveHomeContent['header']; 
         <div className="home-header-actions">
           <Link href="/search" className="home-search" prefetch={false}>البحث</Link>
           <ThemeToggle compact />
-          <Button href={content.primaryHref} size="sm" className="home-header-booking">{content.primaryLabel}</Button>
+          <Button href={content.primaryHref} size="sm" className="home-header-booking" documentNavigation>{content.primaryLabel}</Button>
           <details className="home-menu">
             <summary>القائمة</summary>
             <nav aria-label="أقسام الرئيسية على الهاتف">
               {navigation.map(({ href, label }) => <Link prefetch={false} key={href} href={href}>{label}</Link>)}
               <Link href="/search" prefetch={false}>البحث في الموقع</Link>
               <Link href="/auth/login" prefetch={false}>دخول الحساب</Link>
-              <Link href={content.primaryHref} prefetch={false}>{content.primaryLabel} <Arrow /></Link>
+              <a href={content.primaryHref}>{content.primaryLabel} <Arrow /></a>
             </nav>
           </details>
         </div>
@@ -89,7 +89,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
               </h1>
               <p className="home-lead">{hero.lead}</p>
               <div className="home-actions">
-                <Button href={hero.primaryHref} className="home-primary">{hero.primaryLabel} <Arrow /></Button>
+                <Button href={hero.primaryHref} className="home-primary" documentNavigation>{hero.primaryLabel} <Arrow /></Button>
                 {visibleLink(hero.secondaryHref) && <Button href={hero.secondaryHref} variant="inverse">{hero.secondaryLabel} <Arrow /></Button>}
               </div>
               {visible("credentials") && <a href="#credentials" className="home-hero-credential" dir="auto">{hero.credentialLabel}</a>}
@@ -208,7 +208,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
               <ul>
                 {sessions.items.map(({ text }, index) => <li key={index}>{text}</li>)}
               </ul>
-              <div className="home-actions"><Button href={sessions.primaryHref} className="home-primary">{sessions.primaryLabel} <Arrow /></Button><Link href={sessions.secondaryHref} className="home-text-link">{sessions.secondaryLabel}</Link></div>
+              <div className="home-actions"><Button href={sessions.primaryHref} className="home-primary" documentNavigation>{sessions.primaryLabel} <Arrow /></Button><Link href={sessions.secondaryHref} className="home-text-link">{sessions.secondaryLabel}</Link></div>
             </div>
           </div>
         </section>),
@@ -217,7 +217,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
           <div className="home-wrap home-centered" data-home-reveal>
             <Heading id="cta-title">{cta.heading}</Heading>
             <p className="home-lead">{cta.lead}</p>
-            <div className="home-actions"><Button href={cta.primaryHref} className="home-primary">{cta.primaryLabel} <Arrow /></Button></div>
+            <div className="home-actions"><Button href={cta.primaryHref} className="home-primary" documentNavigation>{cta.primaryLabel} <Arrow /></Button></div>
           </div>
         </section>),
   } satisfies Record<HomeSectionId, React.ReactNode>
