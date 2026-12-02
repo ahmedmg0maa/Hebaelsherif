@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
 import { attachmentDisposition, isStorageRange, streamProtectedObject } from '../src/lib/delivery/storage-transport.mjs'
 
 const pdf = Buffer.from('%PDF-1.4\nlearning-transport-fixture\n%%EOF')
@@ -25,6 +27,9 @@ const signed = name => `${origin}/storage/v1/object/sign/books/${name}?token=fix
 const request = (range) => new Request('https://example.test/dashboard/books/protected/download', {
   headers: { Cookie: 'session=test-only', ...(range ? { Range: range } : {}) },
 })
+const require = createRequire(import.meta.url)
+const { Miniflare, convertV4MiniflareOptions } = createRequire(require.resolve('wrangler'))('miniflare')
+let workerd
 try {
   for (const valid of [null, 'bytes=0-4', 'bytes=0-', 'bytes=-32']) assert.equal(isStorageRange(valid), true)
   for (const invalid of ['bytes=-', 'bytes=0-4,6-8', 'bytes=0.1-2', 'bytes=12345678901234567-']) assert.equal(isStorageRange(invalid), false)
@@ -57,8 +62,28 @@ try {
   assert.equal(await streamProtectedObject(request(), signed('redirect'), origin, {}), null)
   assert.equal(requests, before + 1)
   assert.equal(await streamProtectedObject(request(), signed('missing'), origin, {}), null)
-  console.log('PASS: streamed bytes, protected headers, single-byte ranges, and rejection of foreign origins or redirects.')
+
+  const helper = readFileSync(new URL('../src/lib/delivery/storage-transport.mjs', import.meta.url), 'utf8')
+  const script = helper + `\nexport default { async fetch(request, env) {
+    const source = new URL(request.url).pathname === '/redirect' ? env.REDIRECT : env.FILE;
+    return await streamProtectedObject(request, source, env.ORIGIN, {filename:'book.pdf'}) ?? new Response(null, {status:502});
+  } };`
+  workerd = new Miniflare(convertV4MiniflareOptions({ host: '127.0.0.1', port: 0, workers: [{
+    name: 'heba-storage-transport', modules: true, script, compatibilityDate: '2026-08-26',
+    compatibilityFlags: ['nodejs_compat'], bindings: { ORIGIN: origin, FILE: signed('document'), REDIRECT: signed('redirect') },
+  }] }))
+  const base = await workerd.ready
+  const streamed = await workerd.dispatchFetch(base)
+  assert.equal(streamed.status, 200)
+  assert.deepEqual(Buffer.from(await streamed.arrayBuffer()), pdf)
+  const beforeRedirect = requests
+  const redirect = await workerd.dispatchFetch(new URL('/redirect', base))
+  assert.equal(redirect.status, 502)
+  assert.equal(redirect.headers.get('location'), null)
+  assert.equal(requests, beforeRedirect + 1)
+  console.log('PASS Node and Workerd: protected response bytes, headers, ranges and rejection of redirects.')
 } finally {
+  await workerd?.dispose()
   upstream.close()
   await once(upstream, 'close')
 }

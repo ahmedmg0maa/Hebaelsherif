@@ -32,7 +32,8 @@ export async function streamProtectedObject(request, signedUrl, providerUrl, dis
   try {
     upstream = await fetch(target, {
       headers: range ? { Range: range, 'Accept-Encoding': 'identity' } : { 'Accept-Encoding': 'identity' },
-      redirect: 'error', cache: 'no-store', signal: AbortSignal.any([request.signal, controller.signal]),
+      // Workerd supports manual redirects. The status allowlist below rejects every redirect.
+      redirect: 'manual', cache: 'no-store', signal: AbortSignal.any([request.signal, controller.signal]),
     })
   } catch { return null } finally { clearTimeout(timer) }
   if (![200, 206, 416].includes(upstream.status)) {
