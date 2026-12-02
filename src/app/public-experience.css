@@ -51,8 +51,8 @@
 .footer-intro p { max-inline-size: 40rem; margin-block-start: .85rem; color: #e8e1d3; line-height: 1.9; font-size: .93rem; }
 .footer-action { display: inline-flex; min-block-size: 3rem; align-items: center; justify-content: center; gap: 1rem; border-radius: 99px; padding-inline: 1.25rem; background: #e8cda4; color: #15353c; font-weight: 700; white-space: nowrap; }
 .footer-action:hover { background: #fff2da; }
-.footer-body { display: grid; grid-template-columns: minmax(0,3fr) minmax(12rem,1fr); gap: 2rem; padding-block: 2rem 2.4rem; }
-.footer-columns { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.5rem; }
+.footer-body { display: grid; grid-template-columns: minmax(0,1fr); padding-block: 2rem 2.4rem; }
+.footer-columns { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1.5rem; }
 .footer-body h2 { color: #eccfa3; font: 700 1.3rem/1.45 var(--font-heading); margin-block-end: .75rem; }
 .footer-columns a { display: inline-flex; align-items: center; min-block-size: 2.75rem; gap: .65rem; color: #f7efdf; font-size: .88rem; }
 .footer-columns a:hover { text-decoration: underline; text-underline-offset: .24em; }
@@ -66,7 +66,7 @@
   .public-page-hero-copy { max-inline-size: 100%; }
   .public-page-hero::before { background: linear-gradient(262deg,#103039fa,#103039e5 60%,#1030399c); }
   .footer-intro { align-items: flex-start; flex-direction: column; }
-  .footer-body { grid-template-columns: 1fr; }
+  .footer-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 495px) {
   .footer-columns { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.3rem .85rem; }
@@ -126,8 +126,8 @@
 .credentials-folio h2 { margin-block-end: 1.1rem; }
 .credentials-folio li { display: grid; grid-template-columns: minmax(7.5rem,.38fr) 1fr; align-items: center; gap: clamp(1.2rem,5vw,5rem); padding-block: clamp(1.4rem,3vw,2.8rem); border-block-start: 1px solid #aa855966; }
 .credentials-folio li:last-child { border-block-end: 1px solid #aa855966; }
-.credential-lettering { position: relative; isolation: isolate; display: grid; place-items: center; padding: .35em; overflow: clip; border-radius: 50%; aspect-ratio: 2; color: #fff4d9; background: #204b54; font: italic 400 clamp(2.1rem,5vw,4.75rem)/1 Georgia,serif; letter-spacing: -.07em; direction: ltr; }
-.credential-lettering::before, .credential-lettering::after { content: ''; position: absolute; z-index: -1; inset: -40% 7%; border: 1px solid #e1bc8070; border-radius: 50%; transform: rotate(35deg); }
+.credential-lettering { position: relative; isolation: isolate; display: grid; place-items: center; padding: .35em .12em; overflow: clip; aspect-ratio: 2; color: var(--color-gold-ink); font: italic 400 clamp(2.1rem,5vw,4.75rem)/1 Georgia,serif; letter-spacing: -.07em; direction: ltr; }
+.credential-lettering::before, .credential-lettering::after { content: ''; position: absolute; z-index: -1; inset: -55% 7%; border: 1px solid #b2915e57; border-radius: 50%; transform: rotate(35deg); }
 .credential-lettering::after { transform: rotate(-35deg); }
 .credential-description h3 { font: 700 clamp(1.6rem,3.3vw,3.15rem)/1.45 var(--font-heading); text-wrap: balance; }
 .credential-description p, .credential-description small { display: block; margin-block-start: .4rem; text-align: start; unicode-bidi: plaintext; }

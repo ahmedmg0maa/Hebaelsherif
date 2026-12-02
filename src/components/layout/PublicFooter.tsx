@@ -69,15 +69,15 @@ export function PublicFooter({ home = defaultLiveHome.footer, primary = defaultL
                 <ul>{column.links.map(link => <li key={link.href}><Link prefetch={false} href={link.href}>{routeIcons[link.href] && <FooterIcon name={routeIcons[link.href]} />}{link.label}</Link></li>)}</ul>
               </div>
             ))}
-          </nav>
-          <div className="footer-tools">
-            <h2>روابط سريعة</h2>
-            <div className="footer-tool-links">
-              <Link href="/search" prefetch={false} aria-label="ابحثي في الموقع" title="ابحثي في الموقع"><FooterIcon name="search" />البحث</Link>
-              <Link href="/auth/login" prefetch={false} aria-label="دخول الحساب" title="دخول الحساب"><FooterIcon name="account" />حسابي</Link>
-              <a href="#main-content" aria-label="العودة للأعلى" title="العودة للأعلى"><FooterIcon name="top" />العودة للأعلى</a>
+            <div className="footer-tools">
+              <h2>روابط سريعة</h2>
+              <div className="footer-tool-links">
+                <Link href="/search" prefetch={false} aria-label="ابحثي في الموقع" title="ابحثي في الموقع"><FooterIcon name="search" />البحث</Link>
+                <Link href="/auth/login" prefetch={false} aria-label="دخول الحساب" title="دخول الحساب"><FooterIcon name="account" />حسابي</Link>
+                <a href="#main-content" aria-label="العودة للأعلى" title="العودة للأعلى"><FooterIcon name="top" />العودة للأعلى</a>
+              </div>
             </div>
-          </div>
+          </nav>
         </div>
         <div className="footer-legal">
           <p>© {new Date().getFullYear()} هبة الشريف. جميع الحقوق محفوظة.</p>
