@@ -57,7 +57,9 @@ export async function streamProtectedObject(request, signedUrl, providerUrl, dis
     headers.set('Content-Disposition', attachmentDisposition(disposition.filename))
   } else {
     const videoMime = disposition.videoMime ?? upstream.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase()
-    headers.set('Content-Type', ['video/mp4', 'video/webm', 'video/quicktime'].includes(videoMime) ? videoMime : 'application/octet-stream')
+    const mp4Playback = videoMime === 'video/quicktime' && new URL(request.url).searchParams.get('playback') === 'mp4'
+    headers.set('Content-Type', mp4Playback ? 'video/mp4'
+      : ['video/mp4', 'video/webm', 'video/quicktime'].includes(videoMime) ? videoMime : 'application/octet-stream')
   }
   return new Response(upstream.body, { status: upstream.status, headers })
 }
