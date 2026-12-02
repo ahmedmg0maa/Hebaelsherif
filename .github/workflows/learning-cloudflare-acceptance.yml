@@ -16,11 +16,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Install locked packages and Chromium
+      - name: Install locked packages and check runner Chrome
+        timeout-minutes: 4
         run: |
           corepack enable
           corepack pnpm install --frozen-lockfile
-          corepack pnpm exec playwright install --with-deps chromium
+          google-chrome --version
       - name: Start isolated Auth, PostgREST and Storage
         run: |
           qa="$RUNNER_TEMP/heba-learning"

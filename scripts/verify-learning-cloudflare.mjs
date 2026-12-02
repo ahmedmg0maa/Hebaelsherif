@@ -184,7 +184,7 @@ try {
   }))
   const base = await server.ready
   assert.equal((await server.dispatchFetch(new URL('/', base))).status, 401)
-  browser = await chromium.launch({ args: ['--ignore-certificate-errors'] })
+  browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-certificate-errors'] })
   const ownerContext = await appContext(browser, base)
   admin = await ownerContext.newPage()
   admin.on('response', response => {
