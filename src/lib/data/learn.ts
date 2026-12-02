@@ -41,16 +41,12 @@ export async function getLearnData(slug: string): Promise<LearnData | null> {
 
     const { data: course, error: courseError } = await supabase
       .from('courses')
-      .select(
-        'id, slug, title, course_modules(id, title, sort, course_lessons(id, title, description, video_path, duration_seconds, sort, is_preview, lesson_resources(id, title, kind, size_bytes)))',
-      )
+      .select('id, slug, title, is_published')
       .eq('slug', slug)
-      .eq('is_published', true)
       .maybeSingle()
     if (courseError) throw new Error('LEARNING_COURSE_READ_UNAVAILABLE')
     if (!course) return null
 
-    const lessonIds = (course.course_modules ?? []).flatMap((module) => (module.course_lessons ?? []).map((lesson) => lesson.id))
     const { data: enrollment, error: enrollmentError } = await supabase
       .from('course_enrollments')
       .select('id')
@@ -59,11 +55,19 @@ export async function getLearnData(slug: string): Promise<LearnData | null> {
       .maybeSingle()
     if (enrollmentError) throw new Error('LEARNING_ENROLLMENT_READ_UNAVAILABLE')
     if (!enrollment) {
+      if (!course.is_published) return null
       return {
         courseId: course.id, slug: course.slug, title: course.title, enrolled: false,
         percent: 0, modules: [], resources: {}, notes: [],
       }
     }
+
+    // Existing enrollments retain access when the catalog listing is withdrawn.
+    const { data: curriculum, error: curriculumError } = await supabase.from('course_modules')
+      .select('id, title, sort, course_lessons(id, title, description, video_path, duration_seconds, sort, is_preview, lesson_resources(id, title, kind, size_bytes, archived_at))')
+      .eq('course_id', course.id).order('sort').order('id')
+    if (curriculumError) throw new Error('LEARNING_CURRICULUM_READ_UNAVAILABLE')
+    const lessonIds = (curriculum ?? []).flatMap(module => (module.course_lessons ?? []).map(lesson => lesson.id))
 
     const [progressResponse, lessonProgressResponse, notesResponse] = await Promise.all([
       supabase.from('course_progress').select('percent').eq('user_id', user.id).eq('course_id', course.id).maybeSingle(),
@@ -84,15 +88,14 @@ export async function getLearnData(slug: string): Promise<LearnData | null> {
     const completedSet = new Set((lessonProgress ?? []).filter((p) => p.completed_at).map((p) => p.lesson_id))
     const resources: Record<string, LearnResource[]> = {}
 
-    const modules: LearnModule[] = (course.course_modules ?? [])
-      .sort((a, b) => a.sort - b.sort)
+    const modules: LearnModule[] = (curriculum ?? [])
       .map((m) => ({
         id: m.id,
         title: m.title,
         lessons: (m.course_lessons ?? [])
           .sort((a, b) => a.sort - b.sort)
           .map((l) => {
-            resources[l.id] = (l.lesson_resources ?? []).map((r) => ({
+            resources[l.id] = (l.lesson_resources ?? []).filter(r => !r.archived_at).map((r) => ({
               id: r.id,
               title: r.title,
               kind: r.kind,

@@ -1,0 +1,42 @@
+name: Isolated Cloudflare learning acceptance
+on:
+  push:
+    branches: ['acceptance/learning-cloudflare']
+permissions:
+  contents: read
+jobs:
+  owner-and-customer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked packages and Chromium
+        run: |
+          corepack enable
+          corepack pnpm install --frozen-lockfile
+          corepack pnpm exec playwright install --with-deps chromium
+      - name: Start isolated Auth, PostgREST and Storage
+        run: |
+          qa="$RUNNER_TEMP/heba-learning"
+          mkdir -p "$qa"
+          npx --yes supabase@2.106.0 init --workdir "$qa"
+          cp -r supabase/migrations "$qa/supabase/"
+          sed -i '/^\[db.seed\]/,/^\[/{s/^enabled = true/enabled = false/;}' "$qa/supabase/config.toml"
+          if ! npx --yes supabase@2.106.0 start --workdir "$qa" -x studio,imgproxy,edge-runtime,realtime,analytics,vector,meta > "$RUNNER_TEMP/heba-supabase-start.log" 2>&1; then
+            grep -E 'Applying migration|ERROR:|failed to|syntax error|does not exist' "$RUNNER_TEMP/heba-supabase-start.log" | tail -30 || true
+            exit 1
+          fi
+          umask 077
+          npx --yes supabase@2.106.0 status --workdir "$qa" -o json > "$RUNNER_TEMP/heba-learning-status.json"
+      - name: Build the Cloudflare Worker with loopback public configuration
+        run: |
+          export NEXT_PUBLIC_SUPABASE_URL="$(node -pe 'JSON.parse(require("node:fs").readFileSync(process.env.RUNNER_TEMP+"/heba-learning-status.json")).API_URL')"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$(node -pe 'const s=JSON.parse(require("node:fs").readFileSync(process.env.RUNNER_TEMP+"/heba-learning-status.json")); s.PUBLISHABLE_KEY||s.ANON_KEY')"
+          export NEXT_PUBLIC_SITE_URL=https://127.0.0.1:3170
+          export RAYON_NUM_THREADS=2
+          corepack pnpm build:vinext
+      - name: Verify owner workflow and separate customer permissions in Workerd
+        run: node scripts/verify-learning-cloudflare.mjs "$RUNNER_TEMP/heba-learning-status.json"

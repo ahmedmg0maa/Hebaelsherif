@@ -101,27 +101,42 @@ function publicCover(coverUrl: string | null, starterFile: string, starterObject
 
 // ——— Published catalog queries ———
 
-export async function listCourses(): Promise<CatalogCourse[]> {
-  if (!hasEnv()) return isPreviewExperienceEnabled() ? [PREVIEW_COURSE] : []
+type PublishedLesson = { id: string; module_id: string; title: string; duration_seconds: number; sort: number; is_preview: boolean; preview_text: string | null }
+
+async function readPublishedCourses(slug?: string): Promise<CatalogCourse[]> {
+  if (!hasEnv()) return isPreviewExperienceEnabled() && (!slug || slug === PREVIEW_COURSE.slug) ? [PREVIEW_COURSE] : []
   try {
     const supabase = await getServerClient()
-    const { data } = await supabase
+    const courses = supabase
       .from('courses')
-      .select(
-        'slug, title, description, level, duration_minutes, cover_url, products!inner(subtitle, price, compare_at_price, is_published), course_modules(title, sort, course_lessons(title, description, duration_seconds, sort, is_preview))',
-      )
+      .select('id, slug, title, description, level, duration_minutes, cover_url, products!inner(subtitle, price, compare_at_price, is_published, archived_at), course_modules(id, title, sort)')
       .eq('is_published', true)
       .eq('products.is_published', true)
-    if (!data) return []
+      .is('products.archived_at', null)
+    if (slug) courses.eq('slug', slug)
+    const { data } = await courses
+    if (!data?.length) return []
+    const lessonsByModule = new Map<string, PublishedLesson[]>()
+    for (let offset = 0; ; offset += 500) {
+      const { data: outline, error: outlineError } = await supabase.from('published_course_lessons')
+        .select('id,module_id,title,duration_seconds,sort,is_preview,preview_text')
+        .in('course_id', data.map(course => course.id)).order('sort').order('id').range(offset, offset + 499)
+      if (outlineError) break
+      const batch = (outline ?? []) as PublishedLesson[]
+      for (const lesson of batch) {
+        const module = lessonsByModule.get(lesson.module_id) ?? []
+        module.push(lesson)
+        lessonsByModule.set(lesson.module_id, module)
+      }
+      if (batch.length < 500) break
+    }
     return data.map((c) => {
       const product = Array.isArray(c.products) ? c.products[0] : c.products
       const modules = (c.course_modules ?? [])
         .sort((a, b) => a.sort - b.sort)
         .map((m) => ({
           title: m.title,
-          lessons: (m.course_lessons ?? [])
-            .sort((a, b) => a.sort - b.sort)
-            .map((l) => ({ title: l.title, durationSeconds: l.duration_seconds, isPreview: l.is_preview, previewText: l.is_preview ? l.description : undefined })),
+          lessons: (lessonsByModule.get(m.id) ?? []).map(l => ({ title: l.title, durationSeconds: l.duration_seconds, isPreview: l.is_preview, previewText: l.is_preview ? l.preview_text ?? undefined : undefined })),
         }))
       return {
         slug: c.slug,
@@ -144,9 +159,12 @@ export async function listCourses(): Promise<CatalogCourse[]> {
   }
 }
 
+export async function listCourses(): Promise<CatalogCourse[]> {
+  return readPublishedCourses()
+}
+
 export async function getCourse(slug: string): Promise<CatalogCourse | null> {
-  const all = await listCourses()
-  return all.find((c) => c.slug === slug) ?? null
+  return (await readPublishedCourses(slug))[0] ?? null
 }
 
 export async function listBooks(): Promise<CatalogBook[]> {
@@ -155,9 +173,10 @@ export async function listBooks(): Promise<CatalogBook[]> {
     const supabase = await getServerClient()
     const { data } = await supabase
       .from('books')
-      .select('slug, title, description, pages_count, cover_url, products!inner(subtitle, price, compare_at_price, is_published)')
+      .select('slug, title, description, pages_count, cover_url, products!inner(subtitle, price, compare_at_price, is_published, archived_at)')
       .eq('is_published', true)
       .eq('products.is_published', true)
+      .is('products.archived_at', null)
     if (!data) return []
     return data.map((b) => {
       const product = Array.isArray(b.products) ? b.products[0] : b.products

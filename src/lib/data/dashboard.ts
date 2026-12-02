@@ -26,7 +26,7 @@ export type MyCourse = {
   durationMinutes: number
 }
 
-export type MyBook = { slug: string; title: string; pagesCount: number | null; grantedAt: string }
+export type MyBook = { slug: string; title: string; pagesCount: number | null; grantedAt: string; formats: ('pdf' | 'epub')[] }
 
 export type MyWorkshop = {
   slug: string
@@ -176,15 +176,26 @@ export async function getMyBooks(page?: number): Promise<MyBook[]> {
   return withUser<MyBook[]>([], async (supabase, userId) => {
     const { data, error } = await supabase
       .from('book_access')
-      .select('granted_at, books!inner(slug, title, pages_count)')
+      .select('book_id, granted_at, books!inner(slug, title, pages_count)')
       .eq('user_id', userId)
       .order('granted_at', { ascending: false })
       .order('book_id', { ascending: false })
       .range(page ? (page-1)*20 : 0, page ? page*20-1 : 199)
     if (error) dashboardReadError()
+    const ids = (data ?? []).map(row => row.book_id)
+    const versions = await Promise.all((['pdf', 'epub'] as const).map(async format => {
+      if (ids.length === 0) return { format, available: new Set<string>() }
+      // One row per entitled book regardless of how many editions exist.
+      const { data: active, error: catalogError } = await supabase.from('books')
+        .select('id, book_files!inner(id)').in('id', ids)
+        .eq('book_files.format', format).is('book_files.archived_at', null).limit(1, { referencedTable: 'book_files' })
+      if (catalogError) dashboardReadError()
+      return { format, available: new Set((active ?? []).map(book => book.id)) }
+    }))
     return (data ?? []).map((a) => {
       const b = Array.isArray(a.books) ? a.books[0] : a.books
-      return { slug: b?.slug ?? '', title: b?.title ?? '', pagesCount: b?.pages_count ?? null, grantedAt: a.granted_at }
+      return { slug: b?.slug ?? '', title: b?.title ?? '', pagesCount: b?.pages_count ?? null, grantedAt: a.granted_at,
+        formats: versions.filter(item => item.available.has(a.book_id)).map(item => item.format) }
     })
   })
 }

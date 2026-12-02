@@ -18,9 +18,5 @@ export async function previewLessonVideo(id:string){
  const db=getServiceClient(),{data:lesson,error}=await db.from('course_lessons').select('video_path').eq('id',id).maybeSingle()
  if(error||!lesson?.video_path)return {ok:false as const,error:'لا يوجد فيديو محفوظ لهذا الدرس.'}
  if(lesson.video_path.startsWith('stream:'))return {ok:false as const,error:'معاينة Stream غير متاحة في الوضع المجاني.'}
- const audit=await db.from('audit_logs').insert({actor_id:actor.userId,action:'curriculum.video_previewed',entity_type:'course_lesson',entity_id:id,meta:{}})
- if(audit.error)return {ok:false as const,error:'تعذّر تسجيل المعاينة؛ حاولي مجددًا.'}
- const {data,error:signing}=await db.storage.from('course-videos').createSignedUrl(lesson.video_path,120)
- if(signing||!data?.signedUrl)return {ok:false as const,error:'تعذّر تجهيز المعاينة الخاصة. لم يتغير الفيديو.'}
- return {ok:true as const,url:data.signedUrl}
+ return {ok:true as const,url:`/admin/delivery/preview/lesson-video/${id}/${id}`}
 }

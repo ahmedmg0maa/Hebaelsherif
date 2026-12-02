@@ -1,0 +1,273 @@
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium, expect } from '@playwright/test'
+import { createClient } from '@supabase/supabase-js'
+import { unstable_getMiniflareWorkerOptions } from 'wrangler'
+
+const stack = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+const api = new URL(stack.API_URL)
+assert.equal(api.origin, 'http://127.0.0.1:54321', 'Only the disposable runner stack is allowed')
+const publicKey = stack.PUBLISHABLE_KEY || stack.ANON_KEY
+const serviceKey = stack.SECRET_KEY || stack.SERVICE_ROLE_KEY
+assert.ok(publicKey && serviceKey)
+const root = fileURLToPath(new URL('..', import.meta.url))
+const options = { auth: { persistSession: false, autoRefreshToken: false } }
+const service = createClient(api.href, serviceKey, options)
+const require = createRequire(import.meta.url)
+const { Miniflare, convertV4MiniflareOptions } = createRequire(require.resolve('wrangler'))('miniflare')
+
+const password = `L!${crypto.randomUUID()}Q9`
+const httpCredentials = { username: 'learning-local', password: crypto.randomUUID() }
+const courseTitle = 'دورة اختبار مسار النشر'
+const bookTitle = 'كتاب اختبار مسار النشر'
+const publicLesson = 'الدرس التعريفي المرئي للعامة'
+const memberLesson = 'درس التطبيق للمشتركات'
+const memberText = 'هذا نص خاص بالمشتركات لفحص أثر منح الوصول وسحبه في بيئة الاختبار.'
+const freeText = 'هذه مقدمة تجريبية طويلة بما يكفي وتظهر للزائرات بعد النشر.'
+const courseSlug = 'learning-acceptance-course'
+const bookSlug = 'learning-acceptance-book'
+
+function pdfFixture() {
+  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>', '<< /Length 4 >>\nstream\nq\nQ\nendstream']
+  let document = '%PDF-1.4\n'
+  const offsets = objects.map((object, index) => {
+    const offset = document.length
+    document += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return String(offset).padStart(10, '0') + ' 00000 n \n'
+  })
+  const xref = document.length
+  return Buffer.from(`${document}xref\n0 5\n0000000000 65535 f \n${offsets.join('')}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`)
+}
+const pdf = pdfFixture()
+const upload = { name: 'learning-acceptance.pdf', mimeType: 'application/pdf', buffer: pdf }
+
+async function ok(query, label) {
+  const result = await query
+  if (result.error) throw new Error(`${label}: ${result.error.code || result.error.message}`)
+  return result.data
+}
+async function account(role) {
+  const email = `learning-${role}@example.test`
+  const data = await ok(service.auth.admin.createUser({ email, password, email_confirm: true }), 'Create fixture account')
+  return { email, id: data.user.id }
+}
+async function loginCustomer(browser, base, account) {
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, httpCredentials })
+  const page = await context.newPage()
+  await page.goto(new URL('/auth/login', base).href)
+  await page.locator('[name=email]').fill(account.email)
+  await page.locator('[name=password]').fill(password)
+  await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click()
+  await page.waitForURL(current => current.pathname.startsWith('/dashboard'), { timeout: 30_000 })
+  return { page, context }
+}
+async function openEditor(page, base, name, title, slug) {
+  await page.goto(new URL(`/admin/${name}`, base).href)
+  const label = name === 'courses' ? 'إضافة دورة جديدة' : 'إضافة كتاب جديد'
+  const details = page.locator('details').filter({ has: page.getByText(label, { exact: true }) }).first()
+  await details.locator('summary').first().click()
+  await details.locator('[name=title]').fill(title)
+  await details.locator('[name=slug]').fill(slug)
+  await details.locator('[name=subtitle]').fill('عنوان فرعي للاختبار')
+  await details.locator('[name=description]').fill('وصف تجريبي مقصود لفحص مسار الإدارة والنشر وحفظ البيانات بعد التحديث.')
+  await details.locator('[name=price]').fill('25')
+  await details.locator(name === 'courses' ? '[name=duration_minutes]' : '[name=pages_count]').fill('25')
+  await details.getByRole('button', { name: label, exact: true }).click()
+  await expect(details.getByText('تم حفظ التغييرات.', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await page.reload()
+  await expect(page.getByRole('row').filter({ hasText: slug })).toBeVisible()
+}
+
+async function setupCover(id, productId, kind, assetId) {
+  // A preapproved cover fixture is a publication prerequisite. All protected files use the Admin upload UI.
+  for (const [table, key] of [['products', productId], [kind === 'course' ? 'courses' : 'books', id]]) {
+    await ok(service.from(table).update({ cover_url: '/brand/main-logo.png' }).eq('id', key), 'Associate fixture cover URL')
+  }
+  await ok(service.from('media_usages').insert({ asset_id: assetId, entity_type: kind, entity_id: id, field: 'cover_url' }), 'Associate fixture cover rights')
+}
+
+async function installLesson(page, title, text, preview) {
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'إضافة الدرس', exact: true }) })
+  await form.locator('[name=title]').fill(title)
+  if (preview) await form.locator('[name=is_preview]').check()
+  await form.getByRole('button', { name: 'إضافة الدرس', exact: true }).click()
+  await expect(form.getByText('أُضيف الدرس.', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await page.reload()
+  const row = page.locator('li').filter({ hasText: title }).filter({ has: page.getByText('نص الدرس ومعاينته', { exact: true }) }).first()
+  await row.getByText('نص الدرس ومعاينته', { exact: true }).click()
+  await row.locator('[name=description]').fill(text)
+  await row.getByRole('button', { name: 'حفظ نص الدرس' }).click()
+  await expect(row.getByText('حُفظ نص الدرس وسُجّل التعديل.', { exact: true })).toBeVisible({ timeout: 30_000 })
+  return row
+}
+
+async function uploadFile(form, title) {
+  await form.locator('[name=title]').fill(title)
+  await form.locator('[name=file]').setInputFiles(upload)
+  await form.getByRole('button', { name: 'رفع آمن مباشر', exact: true }).click()
+  await expect(form.getByText('تم الرفع والفحص والربط بالمحتوى.', { exact: true })).toBeVisible({ timeout: 45_000 })
+}
+
+async function checkFile(context, base, path) {
+  const response = await context.request.get(new URL(path, base).href, { maxRedirects: 0 })
+  assert.equal(response.status(), 200, path)
+  assert.match(response.headers()['content-disposition'], /^attachment/)
+  assert.match(response.headers()['cache-control'], /no-store/)
+  assert.equal(response.headers().location, undefined)
+  assert.deepEqual(await response.body(), pdf)
+}
+
+let phase = 'fixture accounts'
+let server
+let browser
+const temp = mkdtempDisposableSync(join(tmpdir(), 'heba-learning-worker-'))
+try {
+  const owner = await account('owner')
+  const learner = await account('member')
+  const outsider = await account('visitor')
+  await ok(service.from('admin_roles').insert({ user_id: owner.id, role: 'owner' }), 'Assign owner role')
+  await ok(service.from('owner_password_access').insert({ user_id: owner.id, enabled: true }), 'Enable owner fixture')
+  const asset = await ok(service.from('media_assets').insert({ bucket: 'public-media', path: 'acceptance/cover.png', kind: 'image', visibility: 'public',
+    title: 'غلاف الاختبار', rights_status: 'owned', rights_reference: 'fixture asset', processing_status: 'original' }).select('id').single(), 'Create fixture cover')
+
+  phase = 'start Cloudflare Workerd'
+  const build = join(root, 'dist', 'server')
+  const source = JSON.parse(readFileSync(join(build, 'wrangler.json'), 'utf8'))
+  const configPath = join(temp.path, 'wrangler.json')
+  const config = { name: 'heba-learning-acceptance', main: join(build, source.main), rules: source.rules,
+    compatibility_date: source.compatibility_date, compatibility_flags: source.compatibility_flags,
+    assets: { ...source.assets, directory: join(build, source.assets.directory) } }
+  writeFileSync(configPath, JSON.stringify(config))
+  const { workerOptions } = unstable_getMiniflareWorkerOptions(configPath, undefined, { envFiles: [] })
+  delete workerOptions.modulesRules
+  const modules = [config.main, ...readdirSync(build, { recursive: true }).filter(name => /\.[cm]?js$/.test(name) && join(build, name) !== config.main).map(name => join(build, name))]
+    .map(path => ({ type: 'ESModule', path }))
+  server = new Miniflare(convertV4MiniflareOptions({
+    workers: [{ ...workerOptions, name: config.name, modules, modulesRoot: build, bindings: {
+      NEXT_PUBLIC_SUPABASE_URL: api.origin, NEXT_PUBLIC_SUPABASE_ANON_KEY: publicKey, SUPABASE_SERVICE_ROLE_KEY: serviceKey,
+      NEXT_PUBLIC_SITE_URL: 'https://127.0.0.1:3170', OWNER_ADMIN_EMAIL: owner.email, HEBA_DEPLOYMENT_ENV: 'staging', HEBA_COST_MODE: 'free',
+      STAGING_ACCESS_USER: httpCredentials.username, STAGING_ACCESS_PASSWORD: httpCredentials.password,
+    } }], rootPath: build, host: '127.0.0.1', port: 3170, https: true,
+  }))
+  const base = await server.ready
+  assert.equal((await server.dispatchFetch(new URL('/', base))).status, 401)
+  browser = await chromium.launch()
+  const ownerContext = await browser.newContext({ ignoreHTTPSErrors: true, httpCredentials })
+  const admin = await ownerContext.newPage()
+  phase = 'owner browser sign-in and course creation'
+  await admin.goto(new URL('/auth/admin?redirect=%2Fadmin%2Fcourses', base).href)
+  await admin.locator('[name=password]').fill(password)
+  await admin.getByRole('button', { name: 'دخول لوحة الإدارة' }).click()
+  await admin.waitForURL('**/admin/courses', { timeout: 30_000 })
+  await openEditor(admin, base, 'courses', courseTitle, courseSlug)
+  const course = await ok(service.from('courses').select('id,product_id').eq('slug', courseSlug).single(), 'Read stored course')
+  await setupCover(course.id, course.product_id, 'course', asset.id)
+
+  phase = 'course curriculum, private file upload and review'
+  await admin.goto(new URL(`/admin/courses/${course.id}/curriculum`, base).href)
+  await admin.getByRole('textbox', { name: /وحدة جديدة/ }).fill('المحور التجريبي')
+  await admin.getByRole('button', { name: 'إضافة وحدة', exact: true }).click()
+  await expect(admin.getByText('أُضيفت الوحدة.', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await admin.reload()
+  await installLesson(admin, publicLesson, freeText, true)
+  const lessonRow = await installLesson(admin, memberLesson, memberText, false)
+  await uploadFile(lessonRow.locator('form').filter({ has: admin.getByText('إضافة مورد للدرس', { exact: true }) }), 'ملف الدرس التجريبي')
+  await admin.reload()
+  const resourceRow = admin.getByRole('region', { name: 'موارد الدرس الحالية' }).filter({ hasText: 'ملف الدرس التجريبي' })
+  const resourceReview = await resourceRow.getByRole('link', { name: 'تنزيل للمراجعة' }).getAttribute('href')
+  await checkFile(ownerContext, base, resourceReview)
+  const lesson = await ok(service.from('course_lessons').select('id').eq('title', memberLesson).single(), 'Read private lesson')
+  const resource = await ok(service.from('lesson_resources').select('id').eq('lesson_id', lesson.id).single(), 'Read bound resource')
+  const resourcePath = `/dashboard/courses/resources/${resource.id}/download`
+
+  phase = 'book creation, protected upload and private review'
+  await openEditor(admin, base, 'books', bookTitle, bookSlug)
+  const book = await ok(service.from('books').select('id,product_id').eq('slug', bookSlug).single(), 'Read stored book')
+  await setupCover(book.id, book.product_id, 'book', asset.id)
+  const bookRow = admin.getByRole('row').filter({ hasText: bookSlug })
+  await bookRow.getByRole('button', { name: 'الملفات والتسليم' }).click()
+  const bookDialog = admin.getByRole('dialog', { name: /ملفات وتسليم/ })
+  await uploadFile(bookDialog.locator('form'), 'إصدار الكتاب التجريبي')
+  await admin.reload()
+  await bookRow.getByRole('button', { name: 'الملفات والتسليم' }).click()
+  const bookReview = await bookDialog.getByRole('link', { name: 'تنزيل للمراجعة' }).getAttribute('href')
+  await checkFile(ownerContext, base, bookReview)
+  const bookPath = `/dashboard/books/${bookSlug}/download?format=pdf`
+
+  phase = 'private draft and owner publication'
+  const publicContext = await browser.newContext({ ignoreHTTPSErrors: true, httpCredentials })
+  const visitorPage = await publicContext.newPage()
+  for (const path of [`/courses/${courseSlug}`, `/books/${bookSlug}`]) {
+    const response = await publicContext.request.get(new URL(path, base).href)
+    assert.equal(response.status(), 404)
+  }
+  for (const [category, slug] of [['courses', courseSlug], ['books', bookSlug]]) {
+    await admin.goto(new URL(`/admin/${category}`, base).href)
+    const row = admin.getByRole('row').filter({ hasText: slug })
+    await row.getByRole('button', { name: 'تعديل وإدارة' }).click()
+    await admin.getByText('معاينة البيانات المحفوظة', { exact: true }).click()
+    await expect(admin.getByRole('dialog').getByText(/عنوان فرعي للاختبار/).first()).toBeVisible()
+    await admin.reload()
+    await row.getByRole('button', { name: 'نشر', exact: true }).click()
+    await expect(row.getByRole('button', { name: 'إخفاء', exact: true })).toBeVisible({ timeout: 30_000 })
+  }
+  await visitorPage.goto(new URL(`/courses/${courseSlug}`, base).href)
+  await expect(visitorPage.getByRole('heading', { name: courseTitle })).toBeVisible()
+  await expect(visitorPage.getByText(freeText, { exact: true })).toBeVisible()
+  await expect(visitorPage.getByText(memberLesson, { exact: true })).toBeVisible()
+  assert.ok(!(await visitorPage.content()).includes(memberText))
+  await visitorPage.goto(new URL(`/books/${bookSlug}`, base).href)
+  await expect(visitorPage.getByRole('heading', { name: bookTitle })).toBeVisible()
+
+  phase = 'real member and non-entitled user browser sign-ins and checks'
+  await ok(service.from('course_enrollments').insert({ user_id: learner.id, course_id: course.id }), 'Grant isolated course access')
+  await ok(service.from('book_access').insert({ user_id: learner.id, book_id: book.id }), 'Grant isolated book access')
+  const member = await loginCustomer(browser, base, learner)
+  const stranger = await loginCustomer(browser, base, outsider)
+  await member.page.goto(new URL('/dashboard/books', base).href)
+  await expect(member.page.getByRole('link', { name: 'تحميل PDF' })).toHaveAttribute('href', bookPath)
+  await member.page.goto(new URL(`/dashboard/courses/${courseSlug}/learn`, base).href)
+  await expect(member.page.getByText(memberLesson, { exact: true }).first()).toBeVisible()
+  for (const path of [bookPath, resourcePath]) {
+    await checkFile(member.context, base, path)
+    assert.equal((await stranger.context.request.get(new URL(path, base).href, { maxRedirects: 0 })).status(), 403)
+    const guest = await publicContext.request.get(new URL(path, base).href, { maxRedirects: 0 })
+    assert.ok([302, 307, 401].includes(guest.status()))
+  }
+  for (const path of [bookReview, resourceReview]) {
+    assert.notEqual((await member.context.request.get(new URL(path, base).href, { maxRedirects: 0 })).status(), 200)
+  }
+
+  const strangerApi = createClient(api.href, publicKey, options)
+  await ok(strangerApi.auth.signInWithPassword({ email: outsider.email, password }), 'Authenticate outsider to Data API')
+  const rawLessons = await ok(strangerApi.from('course_lessons').select('description,video_path').eq('id', lesson.id), 'Check private lesson RLS')
+  assert.deepEqual(rawLessons, [])
+  const outline = await ok(strangerApi.from('published_course_lessons').select('title,preview_text').eq('id', lesson.id).single(), 'Check public outline projection')
+  assert.equal(outline.preview_text, null)
+
+  phase = 'unlisting continuity and entitlement revocation'
+  await admin.goto(new URL('/admin/courses', base).href)
+  await admin.getByRole('row').filter({ hasText: courseSlug }).getByRole('button', { name: 'إخفاء', exact: true }).click()
+  await expect(admin.getByRole('row').filter({ hasText: courseSlug }).getByRole('button', { name: 'نشر', exact: true })).toBeVisible({ timeout: 30_000 })
+  await member.page.reload()
+  await expect(member.page.getByText(memberLesson, { exact: true }).first()).toBeVisible()
+  await checkFile(member.context, base, resourcePath)
+  await ok(service.from('course_enrollments').delete().eq('course_id', course.id).eq('user_id', learner.id), 'Revoke isolated course access')
+  await ok(service.from('book_access').delete().eq('book_id', book.id).eq('user_id', learner.id), 'Revoke isolated book access')
+  for (const path of [resourcePath, bookPath]) assert.equal((await member.context.request.get(new URL(path, base).href)).status(), 403)
+  console.log('PASS Workerd: real owner/learner/outsider sessions, protected upload and preview, publication, private bytes, public outline and revocation.')
+} catch (error) {
+  let message = String(error.message)
+  for (const secret of [password, httpCredentials.password, publicKey, serviceKey]) message = message.replaceAll(secret, '[masked]')
+  console.error(`FAILED during ${phase}: ${message}`)
+  process.exitCode = 1
+} finally {
+  await browser?.close()
+  await server?.dispose()
+  temp.remove()
+}

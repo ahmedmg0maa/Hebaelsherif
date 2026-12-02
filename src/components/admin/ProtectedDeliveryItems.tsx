@@ -17,7 +17,10 @@ export function ProtectedDeliveryItems({ kind, entityId, items, label = 'ملف�
   <p className="text-xs font-bold text-deep-teal">{label}</p>
   <ul className="space-y-2">{items.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-ivory/45 p-3">
    <span className="min-w-0 break-words text-xs"><span className="block font-semibold">{item.title}</span>{item.detail && <span className="text-text-soft">{item.detail}</span>}</span>
-   <Button variant="burgundy" size="sm" disabled={busy} onClick={() => setConfirm(item)}>إزالة من التسليم</Button>
+   <div className="flex flex-wrap gap-2">
+    {(kind === 'book' || (kind === 'lesson-resource' && item.detail !== 'link')) && <Button variant="secondary" size="sm" documentNavigation target="_blank" href={`/admin/delivery/preview/${kind}/${entityId}/${item.id}`}>تنزيل للمراجعة</Button>}
+    <Button variant="burgundy" size="sm" disabled={busy} onClick={() => setConfirm(item)}>إزالة من التسليم</Button>
+   </div>
   </li>)}</ul>
   {confirm && <div role="group" aria-label="تأكيد إزالة الملف" className="space-y-3 rounded-xl border border-burgundy/30 p-3">
    <p className="text-sm">إزالة «{confirm.title}»؟ سيتوقف تسليمه للعميلات، ويُحفظ السجل الإداري. تنظيف التخزين يُتابع في قائمة مستقلة بعد مهلة الأمان.</p>

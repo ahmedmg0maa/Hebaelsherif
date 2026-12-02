@@ -15,11 +15,22 @@ const baseSecurityHeaders = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
 }
 
-function securityHeaders(nonce?: string) {
+function loopbackStorageOrigin(request: NextRequest) {
+  const loopback = new Set(['127.0.0.1', 'localhost', '[::1]'])
+  if (!isStaging() || !loopback.has(request.nextUrl.hostname)) return ''
+  try {
+    const provider = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
+    return loopback.has(provider.hostname) && ['http:', 'https:'].includes(provider.protocol) ? provider.origin : ''
+  } catch { return '' }
+}
+
+function securityHeaders(nonce?: string, localOrigin = '') {
+  const local = localOrigin ? ' ' + localOrigin : ''
+  const upgrade = localOrigin ? '' : '; upgrade-insecure-requests'
   const scripts = nonce ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'` : "script-src 'none'"
   return {
     ...baseSecurityHeaders,
-    'Content-Security-Policy': `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://upload.videodelivery.net; frame-src 'self' https://*.cloudflarestream.com; font-src 'self' data: https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; ${scripts}; script-src-attr 'none'; upgrade-insecure-requests`,
+    'Content-Security-Policy': `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https://*.supabase.co${local}; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://upload.videodelivery.net${local}; frame-src 'self' https://*.cloudflarestream.com; font-src 'self' data: https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; ${scripts}; script-src-attr 'none'${upgrade}`,
   }
 }
 
@@ -56,8 +67,8 @@ function stagingChallenge(nonce: string) {
   })
 }
 
-function applyResponseHeaders(response: NextResponse, nonce: string, privateResponse = false) {
-  Object.entries(securityHeaders(nonce)).forEach(([key, value]) => response.headers.set(key, value))
+function applyResponseHeaders(response: NextResponse, nonce: string, privateResponse = false, localOrigin = '') {
+  Object.entries(securityHeaders(nonce, localOrigin)).forEach(([key, value]) => response.headers.set(key, value))
   if (privateResponse) {
     response.headers.set('Cache-Control', 'private, no-store')
     response.headers.set('Pragma', 'no-cache')
@@ -69,18 +80,19 @@ function applyResponseHeaders(response: NextResponse, nonce: string, privateResp
 
 export default async function proxy(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID())
+  const localOrigin = loopbackStorageOrigin(request)
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set('x-nonce', nonce)
   // Both Next and vinext extract framework-script nonces from the request CSP,
   // not from x-nonce. Keep the renderer and the browser on the same policy.
-  requestHeaders.set('Content-Security-Policy', securityHeaders(nonce)['Content-Security-Policy'])
+  requestHeaders.set('Content-Security-Policy', securityHeaders(nonce, localOrigin)['Content-Security-Policy'])
   const path = request.nextUrl.pathname
   const needsAuth = path.startsWith('/dashboard') || path.startsWith('/admin') || path.startsWith('/checkout/')
   const redirectToAuth = () => {
     const url = request.nextUrl.clone()
     url.pathname = path.startsWith('/admin') ? '/auth/admin' : '/auth/login'
     url.searchParams.set('redirect', path)
-    return applyResponseHeaders(NextResponse.redirect(url), nonce, true)
+    return applyResponseHeaders(NextResponse.redirect(url), nonce, true, localOrigin)
   }
 
   // A staging deployment must be unreachable to the general public. Missing
@@ -88,7 +100,7 @@ export default async function proxy(request: NextRequest) {
   // an unprotected preview. cPanel stores these values outside the repository.
   if (isStaging() && !stagingAccessAllowed(request)) return stagingChallenge(nonce)
 
-  let response = applyResponseHeaders(NextResponse.next({ request: { headers: requestHeaders } }), nonce, needsAuth || path.startsWith('/auth') || path === '/home-preview')
+  let response = applyResponseHeaders(NextResponse.next({ request: { headers: requestHeaders } }), nonce, needsAuth || path.startsWith('/auth') || path === '/home-preview', localOrigin)
 
   // Public routes do not need a Supabase session refresh. Avoid spending a
   // shared-hosting request on a remote Auth lookup for every anonymous page.
@@ -111,7 +123,7 @@ export default async function proxy(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-          response = applyResponseHeaders(NextResponse.next({ request: { headers: requestHeaders } }), nonce, true)
+          response = applyResponseHeaders(NextResponse.next({ request: { headers: requestHeaders } }), nonce, true, localOrigin)
           cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
         },
       },
@@ -145,7 +157,7 @@ export default async function proxy(request: NextRequest) {
       url.pathname = '/auth/admin'
       url.searchParams.set('reauth', '1')
       url.searchParams.set('redirect', path)
-      return applyResponseHeaders(NextResponse.redirect(url), nonce, true)
+      return applyResponseHeaders(NextResponse.redirect(url), nonce, true, localOrigin)
     }
     let role = null
     try {
@@ -163,7 +175,7 @@ export default async function proxy(request: NextRequest) {
       const url = request.nextUrl.clone()
       url.pathname = '/auth/admin'
       url.search = '?error=role'
-      return applyResponseHeaders(NextResponse.redirect(url), nonce, true)
+      return applyResponseHeaders(NextResponse.redirect(url), nonce, true, localOrigin)
     }
   }
 

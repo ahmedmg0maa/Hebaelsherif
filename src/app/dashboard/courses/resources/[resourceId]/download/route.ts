@@ -1,5 +1,7 @@
 import { getServerClient, getServiceClient } from '@/lib/supabase/server'
 import { isUuid, privateJson, privateRedirect, requestFingerprint } from '@/lib/delivery/security'
+import { extensionOf } from '@/lib/delivery/file-validation.mjs'
+import { isStorageRange, streamProtectedObject } from '@/lib/delivery/storage-transport.mjs'
 
 type Admission = {
   status?: unknown
@@ -16,6 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
   const supabase = await getServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return privateJson('يلزم تسجيل الدخول.', 401)
+  if (!isStorageRange(request.headers.get('range'))) return privateJson('نطاق التحميل غير صالح.', 416)
 
   const service = getServiceClient()
   const { data, error } = await service.rpc('authorize_customer_protected_delivery', {
@@ -40,7 +43,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
     } catch {
       return privateJson('رابط المورد غير صالح.', 500)
     }
-    if (target.protocol !== 'https:') return privateJson('رابط المورد غير صالح.', 500)
+    if (target.protocol !== 'https:' || target.username || target.password) return privateJson('رابط المورد غير صالح.', 500)
     return privateRedirect(target.toString())
   }
   if (admission.bucket !== 'course-resources' || typeof admission.path !== 'string' || typeof admission.title !== 'string') {
@@ -49,7 +52,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
 
   const { data: signed, error: signError } = await service.storage
     .from(admission.bucket)
-    .createSignedUrl(admission.path, 60, { download: admission.title.slice(0, 160) })
+    .createSignedUrl(admission.path, 60)
   if (signError || !signed?.signedUrl) return privateJson('تعذّر تجهيز الملف.', 500)
-  return privateRedirect(signed.signedUrl)
+  const extension = extensionOf(admission.path)
+  const title = admission.title.slice(0, 145)
+  const filename = extension && extensionOf(title) !== extension ? `${title}.${extension}` : title
+  return await streamProtectedObject(request, signed.signedUrl, process.env.NEXT_PUBLIC_SUPABASE_URL, { filename })
+    ?? privateJson('تعذّر تحميل الملف من التخزين.', 502)
 }

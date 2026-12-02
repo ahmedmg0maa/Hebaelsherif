@@ -39,9 +39,11 @@ export default async function MyBooksPage({searchParams}:{searchParams:Promise<{
                   {b.pagesCount ? `${b.pagesCount.toLocaleString('ar-EG')} صفحة · ` : ''}
                   أُضيف {dateFmt.format(new Date(b.grantedAt))}
                 </p>
-                <Button href={`/dashboard/books/${b.slug}/download`} variant="secondary" size="sm" className="self-start">
-                  تحميل الكتاب
-                </Button>
+                {b.formats.length ? <div className="mt-3 flex flex-wrap gap-2">
+                  {b.formats.map(format => <Button key={format} href={`/dashboard/books/${b.slug}/download?format=${format}`} documentNavigation variant="secondary" size="sm">
+                    تحميل {format.toUpperCase()}
+                  </Button>)}
+                </div> : <p className="mt-3 text-sm text-text-soft">ملف الكتاب غير متاح حاليًا.</p>}
               </div>
             </Card>
           ))}
