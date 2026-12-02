@@ -10,29 +10,24 @@ export function BrandLogo({
   className,
 }: {
   tone?: 'dark' | 'light'
-  href?: string
+  href?: string | null
   className?: string
 }) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        'group relative block h-16 w-16 shrink-0 overflow-hidden rounded-xl transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cobalt',
-        'bg-[#f8f0e7]',
-        className,
-      )}
-      data-tone={tone}
-      aria-label="هبة الشريف — الصفحة الرئيسية"
-    >
-      <Image
-        src="/brand/main-logo.png"
-        alt="شعار هبة الشريف"
-        width={256}
-        height={256}
-        unoptimized
-        sizes="80px"
-        className="h-full w-full object-contain"
-      />
-    </Link>
+  const frame = cn(
+    'group relative block h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#f8f0e7]',
+    className,
   )
+  const mark = (
+    <Image
+      src="/brand/main-logo.png"
+      alt="شعار هبة الشريف"
+      width={256}
+      height={256}
+      unoptimized
+      sizes="80px"
+      className="h-full w-full object-contain"
+    />
+  )
+  if (href === null) return <span className={frame} data-tone={tone} aria-hidden>{mark}</span>
+  return <Link href={href} className={cn(frame, 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cobalt')} data-tone={tone} aria-label="هبة الشريف — الصفحة الرئيسية">{mark}</Link>
 }

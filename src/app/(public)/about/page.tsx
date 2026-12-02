@@ -1,4 +1,5 @@
-﻿import type { Metadata } from 'next'
+﻿import Link from 'next/link'
+import type { Metadata } from 'next'
 import { TrustStrip } from '@/components/home/TrustStrip'
 import { HomePhoto } from '@/components/home/HomePhoto'
 import { defaultLiveHome } from '@/lib/home/live-content'
@@ -27,7 +28,7 @@ export default async function AboutPage() {
             <p className="story-lead">{profile.lead}</p>
             <div className="story-actions">
               <Button href="/start-here">ابدئي من هنا <span aria-hidden>←</span></Button>
-              <a href="/booking">استكشفي الجلسات <span aria-hidden>↗</span></a>
+              <Link href="/booking" prefetch={false}>استكشفي الجلسات <span aria-hidden>←</span></Link>
             </div>
           </div>
           <div className="story-photo">

@@ -10,7 +10,7 @@ import { Stars } from '@/components/catalog/Stars'
 import { CTARibbon } from '@/components/catalog/CTARibbon'
 import { MobileBuyBar } from '@/components/catalog/MobileBuyBar'
 import { getPaymentSettings } from '@/lib/data/checkout'
-import { CatalogCoverImage } from '@/components/catalog/CatalogCoverImage'
+import { CatalogDetailIntro } from '@/components/catalog/CatalogDetailIntro'
 import { PreviewCourseExperience } from '@/components/experience/PreviewCourseExperience'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -44,18 +44,13 @@ export default async function CourseDetailPage({ params }: Props) {
 
   return (
     <main>
-      <section className="border-b border-line bg-surface-raised">
-        <div className="mx-auto grid max-w-7xl items-start gap-10 px-5 py-12 sm:px-8 md:py-20 lg:grid-cols-[1.5fr_1fr]">
-          <div>
-            <CatalogCoverImage url={course.coverUrl} title={course.title} className="mb-7 aspect-[16/7] w-full" />
-            {course.isPreviewExperience && <Badge tone="cobalt" className="mb-4">تجربة عرض أصلية · لا شراء ولا استحقاق</Badge>}
-            <p className="mb-2 text-sm font-semibold text-burgundy">{course.subtitle}</p>
-            <h1 className="font-heading text-4xl font-bold leading-snug text-deep-teal sm:text-5xl">{course.title}</h1>
+      <section className="catalog-detail-section">
+        <div className="catalog-detail-layout">
+          <CatalogDetailIntro kind="course" title={course.title} subtitle={course.subtitle} description={course.description} coverUrl={course.coverUrl}>
+            {course.isPreviewExperience && <Badge tone="cobalt" className="mt-3">تجربة من دروس الدورة</Badge>}
             {course.ratingCount > 0 && <Stars rating={course.rating} count={course.ratingCount} className="mt-3" />}
-            <p className="mt-5 max-w-2xl text-lg leading-loose text-text-soft">{course.description}</p>
-          </div>
-
-          <Card className="lg:sticky lg:top-24">
+          </CatalogDetailIntro>
+          <Card className="catalog-order-card">
             <p className="flex items-baseline gap-3">
               {course.isPreviewExperience ? <span className="text-2xl font-bold text-deep-teal">متاحة للتجربة الآن</span> : <>
               <span className="tnum text-3xl font-bold text-burgundy">{course.price === 0 ? 'مجانية' : formatPrice(course.price)}</span>

@@ -50,7 +50,7 @@ export function PublicFooter({ home = defaultLiveHome.footer, primary = defaultL
         <div className="footer-intro">
           <div>
             <Link prefetch={false} href="/" aria-label="هبة الشريف — الصفحة الرئيسية" className="footer-brand">
-              <BrandLogo tone="light" className="size-14 rounded-2xl" />
+              <BrandLogo href={null} tone="light" className="size-14 rounded-2xl" />
               <span><strong>هبة الشريف</strong><small dir="ltr">HEBA ELSHERIF</small></span>
             </Link>
             <p>{home.body}</p>

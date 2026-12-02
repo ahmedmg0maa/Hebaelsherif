@@ -75,7 +75,7 @@ export function PublicHeader({ flags = {}, items = [], primary }: {
     <header className="public-header sticky top-0 z-50">
       <div className="mx-auto grid min-h-[72px] max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:px-6 xl:min-h-[80px] xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-8">
         <Link prefetch={false} href="/" className="flex min-w-0 items-center gap-3 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-deep-teal" aria-label="هبة الشريف — الصفحة الرئيسية">
-          <BrandLogo className="size-11 shrink-0 sm:size-12" />
+          <BrandLogo href={null} className="size-11 shrink-0 sm:size-12" />
           <span className="min-w-0">
             <span className="public-brand-name block truncate font-heading text-[1.3rem] leading-[1.5] font-bold text-deep-teal dark:text-on-dark lg:text-[1.5rem]">هبة الشريف</span>
             <span className="block truncate text-[8px] leading-5 font-bold tracking-[0.18em] text-aqua-deep dark:text-aqua sm:text-[9px]" dir="ltr">HEBA ELSHERIF</span>
