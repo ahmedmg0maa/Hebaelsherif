@@ -22,14 +22,14 @@ const allMethods: { id: Method; label: string; hint: string }[] = [
 ]
 
 function StepDots({ step, free }: { step: 1 | 2 | 3; free: boolean }) {
-  const labels = free ? ['إضافة إلى الحساب', 'تفعيل الوصول'] : ['الطلب والدفع', 'إرفاق الإيصال', 'التأكيد']
+  const labels = free ? ['إضافة إلى الحساب', 'تفعيل الوصول'] : ['مراجعة الطلب', 'التحويل والإيصال', 'حالة الطلب']
   return (
-    <ol className={cn('mb-8 grid gap-3', free ? 'grid-cols-2' : 'grid-cols-3')}>
+    <ol className={cn('journey-steps mb-6 grid gap-2', free ? 'grid-cols-2' : 'grid-cols-3')}>
       {labels.map((label, i) => {
         const n = (free && i === 1 ? 3 : i + 1) as 1 | 2 | 3
         const state = n < step ? 'done' : n === step ? 'active' : 'next'
         return (
-          <li key={label} aria-current={n === step ? 'step' : undefined} className="flex min-w-0 items-center justify-center gap-2">
+          <li key={label} aria-current={n === step ? 'step' : undefined} className="journey-step flex min-w-0 items-center justify-center gap-2">
             <span className="flex flex-col items-center gap-2 text-center">
               <span
                 className={cn(
@@ -75,7 +75,7 @@ export function CheckoutClient({ product, settings }: { product: CheckoutProduct
   const actionLock = useRef(false)
   const stage = useRef<HTMLDivElement>(null)
   const previousStep = useRef(step)
-  useEffect(() => { if (previousStep.current !== step) { stage.current?.focus({ preventScroll: true }); previousStep.current = step } }, [step])
+  useEffect(() => { if (previousStep.current !== step) { stage.current?.focus({ preventScroll: true }); stage.current?.scrollIntoView({ block: 'start', behavior: 'instant' }); previousStep.current = step } }, [step])
   async function guarded(action: () => Promise<void>) {
     if (actionLock.current) return
     actionLock.current = true
@@ -185,12 +185,16 @@ export function CheckoutClient({ product, settings }: { product: CheckoutProduct
   }
 
   return (
-    <div ref={stage} tabIndex={-1} aria-label={total === 0 ? `المحتوى المجاني: الخطوة ${step === 1 ? 1 : 2} من 2` : `الدفع: الخطوة ${step} من 3`} aria-busy={busy} className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
+    <div ref={stage} tabIndex={-1} aria-label={total === 0 ? `المحتوى المجاني: الخطوة ${step === 1 ? 1 : 2} من 2` : `الدفع: الخطوة ${step} من 3`} aria-busy={busy} id="checkout-stage" className="journey-stage mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
+      <nav aria-label="مسار الطلب" className="journey-trail">
+        <Link href={product.type === 'course' ? `/courses/${product.slug}` : product.type === 'book' ? `/books/${product.slug}` : product.type === 'workshop' ? `/workshops/${product.slug}` : product.type === 'session' ? '/booking' : '/programs'}>الرجوع إلى تفاصيل المحتوى</Link>
+        <Link href="/dashboard/orders">طلباتي</Link>
+      </nav>
       <StepDots step={step} free={total === 0} />
       {step > 1 && order && <dl aria-label="ملخص الطلب" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-raised px-5 py-4 text-sm"><div><dt className="text-taupe">طلبك</dt><dd className="mt-1 font-bold text-deep-teal">{product.title}{selectedVariant ? ` — ${selectedVariant.name}` : ''}</dd></div><div><dt className="text-taupe">الإجمالي المسجل</dt><dd className="tnum mt-1 font-bold text-burgundy">{formatPrice(order.total)}</dd></div></dl>}
 
       {step === 1 && (
-        <Card className="space-y-6 p-5 sm:p-8">
+        <Card key={step} className="journey-panel space-y-6 p-5 sm:p-8">
           <div className="flex items-start justify-between gap-4 border-b border-line pb-6">
             <div>
               <p className="text-xs font-semibold tracking-wide text-antique-gold">{product.subtitle}</p>
@@ -201,7 +205,7 @@ export function CheckoutClient({ product, settings }: { product: CheckoutProduct
                 </span>
               )}
             </div>
-            <div className="text-end">
+            <div className="shrink-0 text-end">
               <p className="tnum text-2xl font-bold text-burgundy">{formatPrice(total)}</p>
               {(selectedCompareAtPrice || coupon) && (
                 <p className="tnum text-sm text-taupe line-through">
@@ -271,7 +275,7 @@ export function CheckoutClient({ product, settings }: { product: CheckoutProduct
       )}
 
       {step === 2 && order && (
-        <Card className="space-y-6 p-5 sm:p-8">
+        <Card key={step} className="journey-panel space-y-6 p-5 sm:p-8">
           <div className="text-center">
             <h1 className="font-heading text-3xl font-bold leading-snug text-deep-teal">{paymentExpired ? 'انتهت مهلة الدفع' : instructions[method].title}</h1>
             <p className="mt-2 text-sm text-text-soft">
@@ -323,7 +327,7 @@ export function CheckoutClient({ product, settings }: { product: CheckoutProduct
       )}
 
       {step === 3 && (
-        <Card className="space-y-5 p-10 text-center">
+        <Card key={step} className="journey-panel space-y-5 p-6 text-center sm:p-10">
           <svg viewBox="0 0 48 48" className="mx-auto h-16 w-16 text-deep-teal" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
             <circle cx="24" cy="24" r="21" strokeOpacity="0.3" />
             <path d="M15 25l6 6 12-13" strokeLinecap="round" strokeLinejoin="round" />

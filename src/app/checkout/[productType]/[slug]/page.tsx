@@ -16,7 +16,7 @@ export default async function CheckoutPage({ params }: Props) {
   if (!product) notFound()
 
   return (
-    <main className="min-h-screen bg-ivory">
+    <main id="checkout-main" tabIndex={-1} className="journey-surface min-h-screen bg-ivory">
       <CheckoutClient product={product} settings={settings} />
     </main>
   )

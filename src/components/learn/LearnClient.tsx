@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { cn } from '@/lib/cn'
 import { Button } from '@/components/ui/Button'
 import type { LearnData, LearnLesson } from '@/lib/data/learn'
@@ -59,6 +60,7 @@ export function LearnClient({ data }: { data: LearnData }) {
   const actionLock = useRef(false)
   const videoLock = useRef(false)
   const resourceLock = useRef(false)
+  const playerRegion = useRef<HTMLElement>(null)
   const mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
 
@@ -78,9 +80,10 @@ export function LearnClient({ data }: { data: LearnData }) {
     setVideoUrl(null)
     setVideoMsg(null)
     setResourceLink(null)
+    playerRegion.current?.focus({ preventScroll: true })
+    playerRegion.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
     try {
       if (!lesson.hasVideo) {
-        setVideoMsg('لم يُرفع فيديو هذا الدرس بعد.')
         return
       }
       const res = await getLessonVideoUrl(lesson.id)
@@ -180,19 +183,20 @@ export function LearnClient({ data }: { data: LearnData }) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      <header className="account-welcome journey-panel flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface-raised p-5 sm:p-7">
         <div>
-          <p className="text-sm font-semibold text-burgundy">أنتِ الآن تتعلمين</p>
+          <Link href="/dashboard/courses" className="inline-flex min-h-11 items-center text-sm font-semibold text-burgundy underline underline-offset-4">دوراتي</Link>
           <h1 className="text-2xl font-bold text-deep-teal md:text-3xl">{data.title}</h1>
         </div>
         <ProgressRing percent={percent} />
       </header>
+      <a href="#course-curriculum" className="journey-outline-link xl:hidden">الانتقال إلى قائمة الدروس <span aria-hidden>↓</span></a>
       {actionError && <p className="rounded-xl bg-burgundy/10 px-4 py-3 text-sm font-semibold text-burgundy" role="alert">{actionError}</p>}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         {/* Player column */}
-        <div className="space-y-5">
-          <div className="overflow-hidden rounded-3xl border border-line bg-deep-teal shadow-card">
+        <section ref={playerRegion} tabIndex={-1} aria-label={current?.title ?? 'محتوى الدرس'} className="journey-stage min-w-0 space-y-5">
+          {(current?.hasVideo || !current) && <div className="overflow-hidden rounded-3xl border border-line bg-deep-teal shadow-card">
             {videoUrl ? (
               <>{videoKind === 'stream' ? <iframe key={videoUrl} src={videoUrl} title={current?.title ?? 'فيديو الدرس'} className="aspect-video w-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="no-referrer" /> : <video key={videoUrl} src={videoUrl} controls playsInline className="aspect-video w-full" controlsList="nodownload" preload="metadata" onError={() => setVideoMsg('تعذر تشغيل الفيديو. جددي الوصول إلى الدرس وحاولي مرة أخرى.')} />}{videoMsg && <div className="p-4 text-sm text-on-dark"><p role="alert">{videoMsg}</p>{current && <Button variant="inverse" size="sm" className="mt-3" disabled={videoLoading || busy} onClick={()=>openLesson(current)}>تجديد الوصول للفيديو</Button>}</div>}</>
             ) : (
@@ -207,7 +211,7 @@ export function LearnClient({ data }: { data: LearnData }) {
                 {current?.hasVideo && <Button variant="inverse" disabled={videoLoading || busy} onClick={()=>openLesson(current)}>{videoLoading ? 'جارٍ التحميل…' : videoMsg ? 'إعادة فتح الدرس' : 'بدء هذا الدرس'}</Button>}
               </div>
             )}
-          </div>
+          </div>}
 
           {current && (
             <div className="rounded-3xl border border-line bg-surface-raised p-6 shadow-card">
@@ -345,11 +349,11 @@ export function LearnClient({ data }: { data: LearnData }) {
               )}
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Curriculum sidebar */}
-        <aside className="h-fit space-y-3 xl:sticky xl:top-8">
-          <h2 className="px-1 font-bold text-deep-teal">منهج الدورة</h2>
+        <aside id="course-curriculum" tabIndex={-1} aria-labelledby="curriculum-title" className="journey-stage h-fit space-y-3 xl:sticky xl:top-8">
+          <h2 id="curriculum-title" className="px-1 font-bold text-deep-teal">منهج الدورة</h2>
           {data.modules.map((m) => {
             const done = m.lessons.filter((l) => completed.has(l.id)).length
             return (

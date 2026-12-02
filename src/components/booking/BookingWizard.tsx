@@ -86,7 +86,7 @@ export function BookingWizard({ experience, initialServiceId }: { experience: Bo
   const actionLock = useRef(false)
   const stepHeading = useRef<HTMLParagraphElement>(null)
   const previousStep = useRef(step)
-  useEffect(() => { if (previousStep.current !== step) { stepHeading.current?.focus({ preventScroll: true }); previousStep.current = step } }, [step])
+  useEffect(() => { if (previousStep.current !== step) { stepHeading.current?.focus({ preventScroll: true }); stepHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' }); previousStep.current = step } }, [step])
 
   const service = experience.services.find((item) => item.id === serviceId) ?? experience.services[0]
   const slots = useMemo(() => (service && date ? service.availableSlots[date] ?? [] : []), [service, date])
@@ -307,7 +307,7 @@ export function BookingWizard({ experience, initialServiceId }: { experience: Bo
           <p className="relative mt-1 text-xs leading-relaxed text-on-dark/70">كل الخطوات التالية تعمل داخل المتصفح. لا تُحفظ بياناتك ولا تُرسل صورة الإيصال ولا يُنشأ أي سجل في Supabase.</p>
         </div>
       )}
-      <ol className={cn('grid gap-1 sm:gap-2', service.paymentMode === 'request' && !subscriptionId ? 'grid-cols-4' : 'grid-cols-5')} aria-label="خطوات الحجز">
+      <ol className={cn('journey-steps grid gap-1 sm:gap-2', service.paymentMode === 'request' && !subscriptionId ? 'grid-cols-4' : 'grid-cols-5')} aria-label="خطوات الحجز">
         {steps.filter((_,index)=>service.paymentMode!=='request'||Boolean(subscriptionId)||index<4).map(([title, subtitle], index) => (
           <li key={title}>
             <button
@@ -316,7 +316,7 @@ export function BookingWizard({ experience, initialServiceId }: { experience: Bo
               disabled={loading || pendingAttempt || index > step || Boolean(order)}
               onClick={() => { if (index < step) { if (hold && index < 3) { if (!isPreview) void releaseBookingHold(hold.id).catch(() => undefined); setHold(null) }; setStep(index) } }}
               className={cn(
-                'flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-2xl border px-1 text-start transition-colors sm:block sm:text-center',
+                'journey-step flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-2xl border px-1 text-start transition-colors sm:block sm:text-center',
                 index === step ? 'border-antique-gold bg-surface-raised shadow-card' : index < step ? 'border-deep-teal/20 bg-deep-teal/5' : 'border-line bg-ivory/40 opacity-65',
               )}
             >
@@ -333,8 +333,8 @@ export function BookingWizard({ experience, initialServiceId }: { experience: Bo
       </ol>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="rounded-3xl border border-line bg-surface-raised p-5 shadow-card sm:p-8">
-          <p ref={stepHeading} tabIndex={-1} className="text-sm font-bold text-burgundy">الخطوة {(step + 1).toLocaleString('ar-EG')}</p>
+        <section key={step} className="journey-panel min-w-0 rounded-3xl border border-line bg-surface-raised p-5 shadow-card sm:p-8">
+          <p ref={stepHeading} tabIndex={-1} className="journey-stage text-sm font-bold text-burgundy">الخطوة {(step + 1).toLocaleString('ar-EG')}</p>
 
           {step === 0 && (
             <div className="mt-3">
@@ -349,7 +349,7 @@ export function BookingWizard({ experience, initialServiceId }: { experience: Bo
                     onClick={() => chooseService(item)}
                     className={cn('rounded-2xl border p-5 text-start transition-all', item.id === service.id ? 'border-antique-gold bg-antique-gold/5 shadow-card' : 'border-line hover:border-deep-teal/30')}
                   >
-                    <span className="text-xs font-bold text-burgundy">{isPreview ? 'خدمة تجربة غير منشورة' : item.paymentMode === 'free' ? 'حجز مجاني' : 'خدمة منشورة'}</span>
+                    <span className="text-xs font-bold text-burgundy">{isPreview ? 'جلسة تجريبية' : item.paymentMode === 'free' ? 'حجز مجاني' : item.paymentMode === 'request' ? 'طلب موعد' : 'حجز مع إثبات الدفع'}</span>
                     <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <h3 className="text-xl font-bold text-deep-teal">{item.title}</h3>
@@ -493,14 +493,14 @@ export function BookingWizard({ experience, initialServiceId }: { experience: Bo
           )}
 
           {step < 4 && (
-            <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-5">
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
               <Button variant="secondary" disabled={step === 0 || loading || pendingAttempt} onClick={() => { if (step === 3 && hold) { if (!isPreview) void releaseBookingHold(hold.id).catch(() => undefined); setHold(null) }; setError(null); setStep((value) => Math.max(0, value - 1)) }}>رجوع</Button>
               <Button disabled={loading || (step === 2 && !isPreview && (!authChecked || !signedIn))} onClick={next}>{loading ? 'جارٍ تثبيت الموعد…' : pendingAttempt ? 'التحقق من نتيجة المحاولة السابقة' : step === 3 ? (service.paymentMode === 'request' && !subscriptionId ? 'إرسال طلب الموعد' : service.paymentMode === 'free' || subscriptionId ? 'تأكيد الحجز' : 'تثبيت الموعد والانتقال للدفع') : 'متابعة'}</Button>
             </div>
           )}
         </section>
 
-        <aside aria-label="ملخص الحجز" className="lg:sticky lg:top-24 rounded-3xl border border-line bg-deep-teal p-6 text-on-dark shadow-card">
+        <aside aria-label="ملخص الحجز" className="journey-banner min-w-0 lg:sticky lg:top-24 rounded-3xl p-6 shadow-card">
           <p className="text-xs font-bold text-antique-gold">ملخص الحجز</p>
           <h2 className="mt-2 text-2xl font-bold">{service.title}</h2>
           <p className="mt-2 text-sm leading-relaxed text-on-dark/70">{service.description}</p>

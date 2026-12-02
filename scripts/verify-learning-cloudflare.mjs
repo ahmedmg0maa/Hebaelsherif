@@ -87,7 +87,7 @@ function restoreExistingLearningGrants() {
     .map(table => `public.${table}`).join(', ')
   const portal = ['payments', 'orders', 'bookings', 'reviews', 'contact_messages', 'course_progress', 'lesson_progress',
     'course_notes', 'certificates', 'notifications', 'site_settings', 'offers', 'feature_flags', 'order_items',
-    'workshop_registrations', 'workshops', 'booking_events', 'booking_reschedule_requests', 'pages']
+    'workshop_registrations', 'workshops', 'services', 'availability_rules', 'availability_exceptions', 'subscriptions', 'subscription_credit_ledger', 'booking_events', 'booking_reschedule_requests', 'pages']
     .map(table => `public.${table}`).join(', ')
   fixtureSql('Load existing project ACLs into the disposable database', `
     grant select on ${shared}, ${portal} to anon, authenticated;
@@ -116,6 +116,75 @@ async function appContext(browser, base, device) {
   }))
   return context
 }
+async function checkCustomerJourney(browser, base, course) {
+  const serviceId = fixtureId(crypto.randomUUID())
+  const productId = fixtureId(crypto.randomUUID())
+  fixtureSql('Configure isolated booking and payment', `
+    insert into public.site_settings(key,value,is_public)
+      values ('payment_instapay','{"handle":"isolated-test","name":"Isolated fixture"}',true)
+      on conflict (key) do update set value=excluded.value,is_public=true;
+    insert into public.products(id,type,slug,title,price,currency,is_published)
+      values (${productId},'session','isolated-session','جلسة اختبار الرحلة',1200,'EGP',true);
+    insert into public.services(id,product_id,slug,title,duration_minutes,price,is_active,request_enabled,booking_payment_mode,minimum_notice_minutes,booking_window_days,buffer_before_minutes,buffer_after_minutes)
+      values (${serviceId},${productId},'isolated-session','جلسة اختبار الرحلة',60,1200,true,true,'payment_required',0,30,0,0);
+    insert into public.availability_rules(service_id,weekday,start_time,end_time)
+      select ${serviceId},weekday,'10:00','20:00' from generate_series(0,4) weekday;`)
+  for (const [index, profile] of ['Pixel 7', 'Galaxy Tab S9', 'Desktop Chrome'].entries()) {
+    const customer = await account(`journey-${index}`)
+    const context = await appContext(browser, base, devices[profile])
+    try {
+      const page = await context.newPage()
+      await page.goto(base.href)
+      await page.locator('#hero a[href="/booking"]').click()
+      await page.getByRole('button', { name: 'متابعة', exact: true }).click()
+      await page.getByRole('heading', { name: 'اختاري تاريخ الجلسة' }).locator('..').locator('button:enabled').nth(index).click()
+      await page.getByRole('button', { name: 'متابعة', exact: true }).click()
+      await page.getByRole('heading', { name: 'اختاري وقت الجلسة' }).locator('..').locator('button').first().click()
+      await page.getByRole('button', { name: 'متابعة', exact: true }).click()
+      await page.getByLabel('الاسم الكامل').fill('عميلة اختبار')
+      await page.getByLabel('رقم الهاتف').fill('01000000000')
+      await page.getByRole('button', { name: 'لديّ حساب' }).click()
+      await page.locator('[name=email]').fill(customer.email)
+      await page.locator('[name=password]').fill(password)
+      await page.getByRole('button', { name: 'دخول ومتابعة الحجز' }).click()
+      await page.getByRole('button', { name: 'متابعة', exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'راجعي الحجز قبل تثبيته' })).toBeInViewport()
+      await page.getByRole('button', { name: 'إرسال طلب الموعد' }).click()
+      await page.getByRole('link', { name: 'متابعة حجوزاتي' }).click()
+      await page.reload()
+      await expect(page.getByText('جلسة اختبار الرحلة', { exact: true }).first()).toBeVisible()
+      assert.equal(fixtureSql('Read saved booking', `select status from public.bookings where user_id=${fixtureId(customer.id)};`), 'pending')
+      await page.goto(new URL(`/courses/${courseSlug}`, base).href)
+      await page.getByRole('link', { name: 'اطلبي الالتحاق', exact: true }).first().click()
+      await expect(page.locator('.public-header')).toBeVisible()
+      await page.getByRole('button', { name: 'متابعة لتعليمات الدفع' }).click()
+      await expect(page.locator('input[name=proof]')).toBeAttached()
+      const image = readFileSync(join(root, 'public', 'images', 'home', 'hero-mobile.webp'))
+      await page.locator('input[name=proof]').setInputFiles({ name: 'isolated-receipt.webp', mimeType: 'image/webp', buffer: image })
+      await page.getByRole('button', { name: 'أرسلي الإيصال للمراجعة' }).click()
+      await expect(page.getByRole('heading', { name: 'استلمنا إيصالك' })).toBeVisible()
+      await page.getByRole('link', { name: 'تابعي حالة الدفع' }).click()
+      await page.reload()
+      await expect(page).toHaveURL(/\/dashboard\/payments$/)
+      assert.equal(fixtureSql('Read saved checkout', `select status from public.orders where user_id=${fixtureId(customer.id)};`), 'awaiting_review')
+      fixtureSql('Grant isolated classroom access', `insert into public.course_enrollments(user_id,course_id) values (${fixtureId(customer.id)},${fixtureId(course.id)});`)
+      await page.locator('header.journey-banner a[href="/dashboard"]').click()
+      await page.getByRole('link', { name: 'متابعة الدرس التالي' }).click()
+      await expect(page.locator('#course-curriculum')).toBeVisible()
+      await page.locator('#course-curriculum').getByRole('button', { name: new RegExp(publicLesson) }).click()
+      await expect(page.getByRole('heading', { name: publicLesson })).toBeInViewport()
+      await page.getByRole('button', { name: 'وضع علامة مكتمل' }).click()
+      await expect(page.getByRole('button', { name: /مكتمل — تراجع/ })).toBeVisible()
+      await page.reload()
+      await expect(page.locator('#course-curriculum [aria-current="true"]')).not.toContainText(publicLesson)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      console.log(`PASS customer journey: ${profile}, persisted booking, receipt and lesson progress.`)
+    } finally {
+      await context.close()
+    }
+  }
+}
+
 async function openEditor(page, base, name, title, slug) {
   const response = await page.goto(new URL(`/admin/${name}`, base).href)
   assert.equal(response.status(), 200, `Admin ${name} page did not load`)
@@ -417,6 +486,8 @@ try {
     assert.ok(!(await published.content()).includes(memberText))
     await guest.close()
 
+    phase = 'customer journey from booking through checkout and classroom'
+    await checkCustomerJourney(browser, base, course)
     const { context: nonmember } = await loginCustomer(browser, base, outsider)
     const profiles = [['Pixel 7', browser], ['Galaxy Tab S9', browser]]
     if (process.env.HEBA_WEBKIT_ACCEPTANCE === '1') {

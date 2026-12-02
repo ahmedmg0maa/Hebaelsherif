@@ -1,7 +1,7 @@
 name: Isolated Cloudflare learning acceptance
 on:
   push:
-    branches: ['acceptance/learning-cloudflare']
+    branches: ['acceptance/learning-cloudflare', 'acceptance/customer-journey']
 permissions:
   contents: read
 concurrency:

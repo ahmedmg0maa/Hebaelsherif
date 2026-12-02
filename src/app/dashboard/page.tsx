@@ -41,9 +41,9 @@ export default async function DashboardHome() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <header className="rounded-3xl border border-line bg-surface-raised p-6 sm:p-10"><p className="mb-3 text-sm font-semibold text-burgundy">مساحتك الخاصة</p>
+      <header className="account-welcome journey-panel rounded-3xl border border-line bg-surface-raised p-6 sm:p-10">
         <h1 className="font-heading text-4xl font-bold leading-snug text-deep-teal">رحلتك، على مهل</h1>
-        <p className="mt-1 font-semibold text-burgundy">أهلًا {firstName}، رحلتك مستمرة بخطوات هادئة.</p>
+        <p className="mt-1 font-semibold text-burgundy">أهلًا {firstName}، تابعي دروسك وحجوزاتك من هنا.</p>
         <nav aria-label="خطواتك التالية" className="mt-6 flex flex-wrap gap-3">{[['/dashboard/bookings','مواعيدي'],['/dashboard/subscriptions','رصيد الجلسات'],['/dashboard/courses','مساحة التعلم']].map(([href,label])=><Link key={href} href={href} className="min-h-12 content-center rounded-xl border border-line px-5 text-sm font-semibold text-deep-teal hover:bg-ivory">{label}</Link>)}</nav>
       </header>
 

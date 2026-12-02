@@ -1,3 +1,7 @@
+# Connected customer journey (2026-12-02)
+
+Booking and checkout share their step styling, focus and scroll behavior. Checkout uses the published public masthead and offers direct links to product details and order history. The customer workspace carries the same petroleum, cream and gold palette. The classroom lets customers jump to the curriculum and returns focus to the selected lesson. Text lessons open without an empty video panel.
+
 # Public navigation, biography and channels (2026-12-02)
 
 Cloudflare deployed clean build `5a08315` as Worker `1c3a4c22-aab6-400d-a9d3-b0336ea2fc0a`. Both hostnames served the release stamp and new biography. Catalog lists use route-specific photography and individual books and courses share an introduction with return links. The prior Worker is `da15e0c9-780e-4448-8f29-4315aeb182ae`. The release requires no database migration.
