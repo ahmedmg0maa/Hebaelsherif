@@ -244,7 +244,16 @@ async function checkMobileVideo(browser, base, course, video, profile, nonmember
   const visitor = await appContext(browser, base, device)
   try {
     await member.page.goto(new URL(`/dashboard/courses/${courseSlug}/learn`, base).href)
-    await member.page.getByRole('button', { name: new RegExp(video.title) }).tap()
+    const lesson = member.page.getByRole('button', { name: new RegExp(video.title) })
+    const bottomNav = member.page.getByRole('navigation', { name: 'التنقل السريع' })
+    if (video.format === 'mov' && await bottomNav.isVisible()) {
+      await member.page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+      await expect.poll(async () => {
+        const [buttonBox, navBox] = await Promise.all([lesson.boundingBox(), bottomNav.boundingBox()])
+        return Boolean(buttonBox && navBox && buttonBox.y + buttonBox.height <= navBox.y)
+      }).toBe(true)
+    }
+    await lesson.tap()
     const player = member.page.locator('video')
     await player.scrollIntoViewIfNeeded()
     await expect(player).toHaveAttribute('playsinline', '')

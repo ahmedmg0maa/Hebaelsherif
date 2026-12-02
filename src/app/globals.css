@@ -557,7 +557,10 @@ html.dark :focus-visible {outline-color:#8BD3C8}
 @media(min-width:640px) {.public-header > div {padding-inline-start:max(1.5rem,env(safe-area-inset-right));padding-inline-end:max(1.5rem,env(safe-area-inset-left));}}
 @media(max-width:599px) {
  .mobile-buy-content {padding-inline-start:max(1rem,env(safe-area-inset-right));padding-inline-end:max(1rem,env(safe-area-inset-left));}
+}
+@media(max-width:1023px) {
  .customer-workspace #workspace-main {padding-bottom:calc(7rem + env(safe-area-inset-bottom));}
+ html:has(.customer-workspace) {scroll-padding-block-end:calc(7rem + env(safe-area-inset-bottom));}
 }
 @supports not (height:100dvh) {.h-dvh {height:100vh}}
 
