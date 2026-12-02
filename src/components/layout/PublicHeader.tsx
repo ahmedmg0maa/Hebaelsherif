@@ -28,7 +28,12 @@ function UserIcon() {
   return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.7-4.1 2.8-6.2 6.5-6.2s5.8 2.1 6.5 6.2" strokeLinecap="round"/></svg>
 }
 
-export function PublicHeader({ flags = {}, items = [] }: { flags?: Record<string, boolean>; items?: PublicNavigationItem[] }) {
+type HeaderLink = Pick<PublicNavigationItem, 'label' | 'href'>
+type PrimaryLink = { primaryLabel: string; primaryHref: string }
+
+export function PublicHeader({ flags = {}, items = [], primary, overlay = false }: {
+  flags?: Record<string, boolean>; items?: HeaderLink[]; primary?: PrimaryLink; overlay?: boolean
+}) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -61,27 +66,31 @@ export function PublicHeader({ flags = {}, items = [] }: { flags?: Record<string
     }
   }, [open])
   const interactive = useSyncExternalStore(() => () => {}, () => true, () => false)
-  const nav = (items.length ? items : allNav).filter((item) => !('flag' in item) || !item.flag || flags[item.flag] !== false)
+  const nav = (items.length ? items : allNav).filter(item => item.href !== '/workshops' || flags.workshops !== false)
+  const featured = nav.slice(0, 6)
+  const extra = nav.slice(6)
+  const booking = primary ?? { primaryHref: '/booking', primaryLabel: 'احجزي جلستك' }
 
   return (
-    <header className="public-header sticky top-0 z-50 border-b border-line/80 bg-surface-raised/94 text-ink shadow-[0_10px_30px_rgb(38_56_61_/_0.055)] backdrop-blur-xl dark:border-on-dark/10 dark:bg-[#0B2B35]/94 dark:text-on-dark dark:shadow-[0_16px_40px_rgb(0_0_0_/_0.22)]">
-      <div className="mx-auto grid min-h-[80px] max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:px-6 xl:min-h-[88px] xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-8">
-        <div className="flex min-w-0 items-center gap-3">
-          <BrandLogo className="h-14 w-14 sm:h-16 sm:w-16" />
-          <Link prefetch={false} href="/" className="min-w-0 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-deep-teal" aria-label="هبة الشريف — الصفحة الرئيسية">
-            <span className="block truncate font-heading text-[1.3rem] leading-[1.65] font-bold text-deep-teal dark:text-on-dark lg:text-[1.5rem]">هبة الشريف</span>
+    <header className={cn('public-header sticky top-0 z-50 border-b border-line/80 bg-surface-raised/94 text-ink shadow-[0_10px_30px_rgb(38_56_61_/_0.055)] backdrop-blur-xl dark:border-on-dark/10 dark:bg-[#0B2B35]/94 dark:text-on-dark', overlay && 'home-header')}>
+      <div className="mx-auto grid min-h-[72px] max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:px-6 xl:min-h-[80px] xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-8">
+        <Link prefetch={false} href="/" className="flex min-w-0 items-center gap-3 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-deep-teal" aria-label="هبة الشريف — الصفحة الرئيسية">
+          <BrandLogo className="size-11 shrink-0 sm:size-12" />
+          <span className="min-w-0">
+            <span className="public-brand-name block truncate font-heading text-[1.3rem] leading-[1.5] font-bold text-deep-teal dark:text-on-dark lg:text-[1.5rem]">هبة الشريف</span>
             <span className="block truncate text-[8px] leading-5 font-bold tracking-[0.18em] text-aqua-deep dark:text-aqua sm:text-[9px]" dir="ltr">HEBA ELSHERIF</span>
-          </Link>
-        </div>
+          </span>
+        </Link>
 
         <nav className="hidden min-w-0 justify-self-center xl:block" aria-label="التنقل الرئيسي">
           <ul className="flex flex-wrap items-center justify-center gap-0.5 xl:gap-1">
-            {nav.map((item) => {
+            {featured.map((item) => {
               const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href + '/'))
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    prefetch={false}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'relative inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2.5 py-2.5 text-[12px] transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-teal 2xl:px-3.5 2xl:text-sm',
@@ -95,6 +104,14 @@ export function PublicHeader({ flags = {}, items = [] }: { flags?: Record<string
                 </li>
               )
             })}
+            {extra.length > 0 && <li>
+              <details className="public-more relative">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full px-3 text-sm font-semibold">المزيد <span aria-hidden>⌄</span></summary>
+                <ul className="absolute end-0 top-full grid min-w-44 gap-1 rounded-2xl border border-line bg-surface-raised p-2 text-deep-teal shadow-card dark:text-on-dark">
+                  {extra.map(item => <li key={item.href}><Link href={item.href} prefetch={false} aria-current={pathname === item.href ? 'page' : undefined} onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-aqua/12">{item.label}</Link></li>)}
+                </ul>
+              </details>
+            </li>}
           </ul>
         </nav>
 
@@ -107,8 +124,8 @@ export function PublicHeader({ flags = {}, items = [] }: { flags?: Record<string
             <Link prefetch={false} href="/auth/login" aria-label="دخول الحساب" title="حسابي" className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface-raised text-deep-teal transition hover:-translate-y-0.5 hover:border-aqua hover:bg-aqua/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aqua dark:border-on-dark/16 dark:bg-on-dark/6 dark:text-on-dark dark:hover:text-aqua">
               <UserIcon />
             </Link>
-            <Link prefetch={false} href="/booking" className="ms-1 inline-flex min-h-11 items-center justify-center rounded-full bg-deep-teal px-5 text-sm font-bold text-on-dark shadow-card transition hover:-translate-y-0.5 hover:bg-teal-hover hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aqua dark:bg-aqua dark:text-deep-teal dark:hover:bg-on-dark">
-              احجزي جلستك
+            <Link prefetch={false} href={booking.primaryHref} className="public-booking ms-1 inline-flex min-h-11 items-center justify-center rounded-full bg-deep-teal px-5 text-sm font-bold text-on-dark shadow-card transition hover:-translate-y-0.5 hover:bg-teal-hover hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aqua dark:bg-aqua dark:text-deep-teal dark:hover:bg-on-dark">
+              {booking.primaryLabel}
             </Link>
           </div>
 
@@ -162,7 +179,7 @@ export function PublicHeader({ flags = {}, items = [] }: { flags?: Record<string
           </ul>
           <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4 dark:border-on-dark/12">
             <Link prefetch={false} href="/auth/login" onClick={() => setOpen(false)} className="inline-flex min-h-12 items-center justify-center rounded-full border border-line font-bold text-deep-teal dark:border-on-dark/24 dark:text-on-dark">دخول الحساب</Link>
-            <Link prefetch={false} href="/booking" onClick={() => setOpen(false)} className="inline-flex min-h-12 items-center justify-center rounded-full bg-deep-teal font-bold text-on-dark dark:bg-aqua dark:text-deep-teal">احجزي جلسة</Link>
+            <Link prefetch={false} href={booking.primaryHref} onClick={() => setOpen(false)} className="inline-flex min-h-12 items-center justify-center rounded-full bg-deep-teal font-bold text-on-dark dark:bg-aqua dark:text-deep-teal">{booking.primaryLabel}</Link>
           </div>
         </nav>
       </dialog>

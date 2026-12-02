@@ -2,15 +2,16 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Fragment } from 'react'
 import { preload } from 'react-dom'
-import { BrandLogo } from '@/components/layout/BrandLogo'
+import { PublicHeader } from '@/components/layout/PublicHeader'
 import { PublicFooter } from '@/components/layout/PublicFooter'
-import { ThemeToggle } from '@/components/theme/ThemeToggle'
 import { Button } from '@/components/ui/Button'
 import { LearningTour } from '@/components/home/LearningTour'
 import { HomepageMotion } from '@/components/home/HomepageMotion'
 import { BackToTop } from '@/components/motion/BackToTop'
 import { PressSpotlight } from '@/components/press/PressSpotlight'
 import { defaultLiveHome, homePhotos, type HomeImage, type HomeSectionId, type LiveHomeContent } from '@/lib/home/live-content'
+import type { PublicNavigationItem } from '@/lib/data/cms'
+import { sharedFooterLinks, sharedHeaderLinks } from '@/lib/home/public-navigation'
 import { homeImageId } from '@/lib/home/image-reference'
 import '@/app/homepage.css'
 
@@ -40,43 +41,14 @@ function Heading({ children, id }: { children: React.ReactNode; id: string }) {
   return <h2 id={id} className="home-title home-mask"><span>{children}</span></h2>
 }
 
-function HomeHeader({ content, visible }: { content: LiveHomeContent['header']; visible: (href: string) => boolean }) {
-  const navigation = content.items.filter(({ href }) => visible(href))
-  return (
-    <header className="home-header">
-      <div className="home-progress" aria-hidden><span /></div>
-      <div className="home-wrap home-header-inner">
-        <div className="home-brand">
-          <BrandLogo className="!size-11 !rounded-xl sm:!size-13" />
-          <span>هبة الشريف</span>
-        </div>
-        <nav className="home-desktop-nav" aria-label="أقسام الرئيسية">
-          {navigation.map(({ href, label }) => <Link prefetch={false} key={href} href={href}>{label}</Link>)}
-        </nav>
-        <div className="home-header-actions">
-          <Link href="/search" className="home-search" prefetch={false}>البحث</Link>
-          <ThemeToggle compact />
-          <Button href={content.primaryHref} size="sm" className="home-header-booking" documentNavigation>{content.primaryLabel}</Button>
-          <details className="home-menu">
-            <summary>القائمة</summary>
-            <nav aria-label="أقسام الرئيسية على الهاتف">
-              {navigation.map(({ href, label }) => <Link prefetch={false} key={href} href={href}>{label}</Link>)}
-              <Link href="/search" prefetch={false}>البحث في الموقع</Link>
-              <Link href="/auth/login" prefetch={false}>دخول الحساب</Link>
-              <a href={content.primaryHref}>{content.primaryLabel} <Arrow /></a>
-            </nav>
-          </details>
-        </div>
-      </div>
-    </header>
-  )
-}
-
-export function ManagedHomepage({ content = defaultLiveHome, previewVersion }: { content?: LiveHomeContent; previewVersion?: number }) {
+export function ManagedHomepage({ content = defaultLiveHome, previewVersion, flags = {}, navigation = [] }: {
+  content?: LiveHomeContent; previewVersion?: number; flags?: Record<string, boolean>; navigation?: PublicNavigationItem[]
+}) {
   preload('/fonts/amiri-arabic-700.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   preload('/fonts/ibm-plex-sans-arabic-400.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   const { hero, credentials, pain, audience, tracks, steps, about, press, courses, practice, books, sessions, cta } = content.sections
   const visible = (id: HomeSectionId) => !content.hidden.includes(id)
+  const approvedCredentials = credentials.items.filter(({ title, text }) => title.trim() && !/^(?:مكان (?:الاعتماد|الشهادة)|حجز مكان)/u.test(title.trim()) && !/اعتماد التالي/u.test(text))
   const visibleLink = (href: string) => !href.startsWith('#') || visible(href.slice(1) as HomeSectionId)
   const parts = {
     hero: (<section id="hero" className="home-hero home-dark home-cover" aria-labelledby="hero-title">
@@ -94,17 +66,23 @@ export function ManagedHomepage({ content = defaultLiveHome, previewVersion }: {
                 <Button href={hero.primaryHref} className="home-primary" documentNavigation>{hero.primaryLabel} <Arrow /></Button>
                 {visibleLink(hero.secondaryHref) && <Button href={hero.secondaryHref} variant="inverse">{hero.secondaryLabel} <Arrow /></Button>}
               </div>
-              {visible("credentials") && <a href="#credentials" className="home-hero-credential" dir="auto">{hero.credentialLabel}</a>}
             </div>
-            {visible("credentials") && <a href="#credentials" className="home-scroll-cue" aria-label="انتقلي إلى الاعتمادات"><span aria-hidden>↓</span></a>}
+            {visible("tracks") && <a href="#tracks" className="home-scroll-cue" aria-label="استكشفي المسارات"><span aria-hidden>↓</span></a>}
           </div>
         </section>),
-    credentials: (<section id="credentials" className="home-credentials" aria-labelledby="credentials-title">
-          <div className="home-wrap">
-            <Heading id="credentials-title">{credentials.heading}</Heading>
-            <div className="flex flex-wrap gap-3">{credentials.items.map(({ title, text }, index) => <div key={index} data-home-reveal className="home-credential-card"><strong dir="auto">{title}</strong><small dir="auto">{text}</small></div>)}</div>
-          </div>
-        </section>),
+    credentials: approvedCredentials.length > 0 ? (
+      <section id="credentials" className="home-credentials" aria-labelledby="credentials-title">
+        <div className="home-wrap home-credentials-layout">
+          <div data-home-reveal><Heading id="credentials-title">{credentials.heading === 'اعتمادات وشراكات' ? 'الاعتماد المهني' : credentials.heading}</Heading></div>
+          <ul className="home-credential-list" data-reveal-group>
+            {approvedCredentials.map(({ title, text }, index) => <li key={index} data-home-reveal className="home-credential-card">
+              <span aria-hidden className="credential-mark"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.15"><circle cx="24" cy="24" r="17"/><path d="M24 2c1.8 12.7 8.1 19 22 22-13.9 3-20.2 9.3-22 22C22.2 33.3 15.9 27 2 24 15.9 21 22.2 14.7 24 2Z"/><circle cx="24" cy="24" r="3"/></svg></span>
+              <div><strong dir="auto">{title}</strong>{text && <span dir="auto">{text}</span>}</div>
+            </li>)}
+          </ul>
+        </div>
+      </section>
+    ) : null,
     pain: (<section id="pain" className="home-cover home-dark home-section home-pain" aria-labelledby="pain-title">
           <HomePhoto previewVersion={previewVersion} media={pain} className="home-backdrop" />
           <div className="home-wrap home-centered">
@@ -229,13 +207,13 @@ export function ManagedHomepage({ content = defaultLiveHome, previewVersion }: {
       <HomepageMotion />
       {previewVersion !== undefined && <p role="status" className="relative z-40 bg-deep-teal px-4 py-2 text-center text-on-dark">معاينة خاصة لمسودة الرئيسية</p>}
       <a href="#main-content" className="home-skip">تخطّي إلى المحتوى</a>
-      <HomeHeader content={content.header} visible={visibleLink} />
+      <PublicHeader flags={flags} items={sharedHeaderLinks(content, navigation)} primary={content.header} overlay={visible("hero") && content.order.filter(visible)[0] === "hero"} />
       <main id="main-content" tabIndex={-1}>
         {!visible('hero') && <h1 className="sr-only">هبة الشريف</h1>}
         {content.order.filter(visible).map(id => <Fragment key={id}>{parts[id]}</Fragment>)}
       </main>
       <BackToTop />
-      <PublicFooter home={content.footer} facebookUrl={content.footer.facebookHref} />
+      <PublicFooter home={sharedFooterLinks(content, navigation)} primary={content.header} />
     </div>
   )
 }
