@@ -947,3 +947,7 @@ Keep the existing learning identities, entitlements and protected storage. Restr
 
 Send stored lesson video through the shared protected streaming transport. Each byte-range request retains the existing entitlement and admission check. The transport accepts the configured Storage origin, rejects redirects and serves private non-cacheable responses. The EPUB and WebM browser acceptance runs within the disposable provider stack.
 
+## 2026-12-02 — One public navigation and visual system
+
+Use one responsive public header and footer for the homepage and interior routes. Use the published homepage document for featured links and calls to action, and merge visible CMS navigation entries with it. Render the published credentials as an editorial section, and suppress the legacy placeholder rows by presentation. Interior public heroes reuse the same visual language and respect the visitor's reduced-motion setting.
+

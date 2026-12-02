@@ -1,3 +1,9 @@
+# Unified public experience (2026-12-02)
+
+Cloudflare deployed `b4d1f7d` to the apex and www as Worker `717b2b06-4c4f-4f0e-8fae-adef181993c0`. Home and interior routes use the same responsive header, brand, navigation and footer. The published homepage document supplies the shared chrome, and visible legacy navigation entries remain reachable. The interior page hero and the Start Here quiz use the same petroleum, cream and gold visual language as the homepage. Published credentials render in a dedicated section and legacy placeholder entries are hidden. The footer uses existing verified routes for Facebook, contact, account and search.
+
+The configured Worker build, dry run, D1 publication and restore regressions, and isolated reduced-motion checks passed. The live browser compared the navigation and footer across seven public routes at 390, 768, 1024 and 1440 pixels, followed the Start Here link, and advanced the quiz. Both hostnames exposed the expected clean release stamp. Production content records were preserved.
+
 # MP4 and MOV acceptance (2026-12-02)
 
 The isolated [Workerd run](https://github.com/ahmedmg0maa/Hebaelsherif/actions/runs/46921948056) passed for H.264 video in both genuine MP4 and QuickTime MOV containers. The owner uploaded each original file to a separate lesson, played it in private preview, and published the course. The entitled customer played both videos in Chrome and received byte ranges matching the originals. The guest, the unrelated signed-in customer and direct Storage requests were denied. Revoking enrollment while each video admission was still active blocked the next range request. The earlier EPUB and WebM cases also passed.
