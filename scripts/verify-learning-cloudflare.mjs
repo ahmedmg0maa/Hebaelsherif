@@ -50,7 +50,11 @@ const upload = { name: 'learning-acceptance.pdf', mimeType: 'application/pdf', b
 
 async function ok(query, label) {
   const result = await query
-  if (result.error) throw new Error(`${label}: ${result.error.code || result.error.message}`)
+  if (result.error) {
+    const { code, message } = result.error
+    const permission = typeof message === 'string' ? message.match(/^permission denied for (?:table|relation|function|schema) [\w.]+/i)?.[0] : ''
+    throw new Error(`${label}: ${code || 'provider error'}${permission ? ' ' + permission : ''}`)
+  }
   return result.data
 }
 async function account(role) {
@@ -83,6 +87,7 @@ function restoreExistingLearningGrants() {
     grant select on ${shared}, ${portal} to anon, authenticated;
     grant select on ${portal} to service_role;
     grant select, insert, update, delete on ${shared}, public.admin_sessions, public.admin_security_events, public.audit_logs to service_role;
+    grant execute on function public.is_admin(uuid), public.has_permission(text,uuid), public.has_role(text,uuid) to anon;
   `)
 }
 async function loginCustomer(browser, base, account) {
