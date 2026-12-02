@@ -23,6 +23,7 @@ const { Miniflare, convertV4MiniflareOptions } = createRequire(require.resolve('
 
 const password = `L!${crypto.randomUUID()}Q9`
 const httpCredentials = { username: 'learning-local', password: crypto.randomUUID() }
+const stageAuthorization = 'Basic ' + Buffer.from(`${httpCredentials.username}:${httpCredentials.password}`).toString('base64')
 const courseTitle = 'دورة اختبار مسار النشر'
 const bookTitle = 'كتاب اختبار مسار النشر'
 const publicLesson = 'الدرس التعريفي المرئي للعامة'
@@ -68,7 +69,7 @@ function fixtureId(value) {
   return `'${value}'`
 }
 async function loginCustomer(browser, base, account) {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, httpCredentials })
+  const context = await appContext(browser, base)
   const page = await context.newPage()
   await page.goto(new URL('/auth/login', base).href)
   await page.locator('[name=email]').fill(account.email)
@@ -76,6 +77,16 @@ async function loginCustomer(browser, base, account) {
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click()
   await page.waitForURL(current => current.pathname.startsWith('/dashboard'), { timeout: 30_000 })
   return { page, context }
+}
+
+async function appContext(browser, base) {
+  const context = await browser.newContext({ ignoreHTTPSErrors: true,
+    httpCredentials: { ...httpCredentials, send: 'always', origin: base.origin } })
+  // Basic Auth guards the loopback test host only. The application still issues real session cookies.
+  await context.route(`${base.origin}/**`, route => route.continue({
+    headers: { ...route.request().headers(), authorization: stageAuthorization },
+  }))
+  return context
 }
 async function openEditor(page, base, name, title, slug) {
   await page.goto(new URL(`/admin/${name}`, base).href)
@@ -138,6 +149,8 @@ async function checkFile(context, base, path) {
 let phase = 'fixture accounts'
 let server
 let browser
+let admin
+const diagnostics = []
 const temp = mkdtempDisposableSync(join(tmpdir(), 'heba-learning-worker-'))
 try {
   const owner = await account('owner')
@@ -171,14 +184,22 @@ try {
   }))
   const base = await server.ready
   assert.equal((await server.dispatchFetch(new URL('/', base))).status, 401)
-  browser = await chromium.launch()
-  const ownerContext = await browser.newContext({ ignoreHTTPSErrors: true, httpCredentials })
-  const admin = await ownerContext.newPage()
+  browser = await chromium.launch({ args: ['--ignore-certificate-errors'] })
+  const ownerContext = await appContext(browser, base)
+  admin = await ownerContext.newPage()
+  admin.on('response', response => {
+    if (response.request().method() !== 'GET' || response.status() >= 400) {
+      const url = new URL(response.url())
+      diagnostics.push(`${response.request().method()} ${url.origin === base.origin ? url.pathname : url.origin} ${response.status()}`)
+    }
+  })
+  admin.on('requestfailed', request => diagnostics.push(`${request.method()} ${new URL(request.url()).origin} ${request.failure()?.errorText}`))
+  admin.on('pageerror', error => diagnostics.push(`${error.name}: ${error.message}`))
   phase = 'owner browser sign-in and course creation'
   await admin.goto(new URL('/auth/admin?redirect=%2Fadmin%2Fcourses', base).href)
   await admin.locator('[name=password]').fill(password)
   await admin.getByRole('button', { name: 'دخول لوحة الإدارة' }).click()
-  await admin.waitForURL('**/admin/courses', { timeout: 30_000 })
+  await admin.waitForURL(current => current.pathname === '/admin/courses', { timeout: 30_000 })
   await openEditor(admin, base, 'courses', courseTitle, courseSlug)
   const course = await ok(service.from('courses').select('id,product_id').eq('slug', courseSlug).single(), 'Read stored course')
   setupCover(course.id, course.product_id, 'course', assetId)
@@ -215,7 +236,7 @@ try {
   const bookPath = `/dashboard/books/${bookSlug}/download?format=pdf`
 
   phase = 'private draft and owner publication'
-  const publicContext = await browser.newContext({ ignoreHTTPSErrors: true, httpCredentials })
+  const publicContext = await appContext(browser, base)
   const visitorPage = await publicContext.newPage()
   for (const path of [`/courses/${courseSlug}`, `/books/${bookSlug}`]) {
     const response = await publicContext.request.get(new URL(path, base).href)
@@ -285,7 +306,13 @@ try {
   console.log('PASS Workerd: real owner/learner/outsider sessions, protected upload and preview, publication, private bytes, public outline and revocation.')
 } catch (error) {
   let message = String(error.message)
-  for (const secret of [password, httpCredentials.password, publicKey, serviceKey]) message = message.replaceAll(secret, '[masked]')
+  if (admin) {
+    const notices = await admin.locator('[role=alert],form p.font-medium').allTextContents().catch(() => [])
+    message += '\nNotices: ' + notices.filter(Boolean).slice(-5).join(' | ')
+    message += '\nBrowser: ' + diagnostics.slice(-16).join(' | ')
+    message += '\nAdmin decision: ' + fixtureSql('Read temporary security event reason', `select concat_ws(':',event,outcome,meta->>'reason') from public.admin_security_events order by created_at desc limit 4;`)
+  }
+  for (const secret of [password, httpCredentials.password, stageAuthorization, publicKey, serviceKey]) message = message.replaceAll(secret, '[masked]')
   console.error(`FAILED during ${phase}: ${message}`)
   process.exitCode = 1
 } finally {
