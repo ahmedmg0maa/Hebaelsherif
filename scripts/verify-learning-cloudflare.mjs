@@ -68,6 +68,16 @@ function fixtureId(value) {
   assert.match(value, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
   return `'${value}'`
 }
+
+function restoreExistingLearningGrants() {
+  // The existing Heba project gives service_role table privileges; fresh Supabase projects no longer do this by default.
+  // Reproduce the privileges for the tables this test uses. Existing row policies and RPC checks remain active.
+  const shared = 'public.profiles, public.admin_roles, public.products, public.courses, public.course_modules, public.course_lessons, public.lesson_resources, public.course_enrollments, public.books, public.book_access, public.book_files, public.media_assets, public.media_usages'
+  fixtureSql('Load existing project ACLs into the disposable database', `
+    grant select on ${shared} to anon, authenticated;
+    grant select, insert, update, delete on ${shared}, public.admin_sessions, public.admin_security_events, public.audit_logs to service_role;
+  `)
+}
 async function loginCustomer(browser, base, account) {
   const context = await appContext(browser, base)
   const page = await context.newPage()
@@ -153,6 +163,7 @@ let admin
 const diagnostics = []
 const temp = mkdtempDisposableSync(join(tmpdir(), 'heba-learning-worker-'))
 try {
+  restoreExistingLearningGrants()
   const owner = await account('owner')
   const learner = await account('member')
   const outsider = await account('visitor')
@@ -162,6 +173,17 @@ try {
     insert into public.media_assets(bucket,path,kind,visibility,title,rights_status,rights_reference,processing_status)
       values ('public-media','acceptance/cover.png','image','public','غلاف الاختبار','owned','fixture asset','original') returning id;
     commit;`)
+
+  phase = 'provider readiness and permissions'
+  const probeKey = 'a8'.repeat(32)
+  assert.equal(await ok(service.rpc('consume_admin_account_attempt', { p_key: probeKey }), 'Direct service PostgREST account guard'), true)
+  const probe = await ok(service.rpc('consume_admin_login_throttle', { p_key: probeKey, p_outcome: 'attempt' }), 'Direct service PostgREST request guard')
+  assert.equal(probe?.[0]?.allowed, true)
+  const directAuth = createClient(api.href, publicKey, options)
+  const directSession = await ok(directAuth.auth.signInWithPassword({ email: owner.email, password }), 'Direct password provider authentication')
+  assert.equal(directSession.user.id, owner.id)
+  assert.equal(await ok(directAuth.rpc('owner_password_assured', { uid: owner.id }), 'Direct owner assurance guard'), true)
+  await ok(directAuth.auth.signOut(), 'End readiness Auth session')
 
   phase = 'start Cloudflare Workerd'
   const build = join(root, 'dist', 'server')
@@ -310,7 +332,9 @@ try {
     const notices = await admin.locator('[role=alert],form p.font-medium').allTextContents().catch(() => [])
     message += '\nNotices: ' + notices.filter(Boolean).slice(-5).join(' | ')
     message += '\nBrowser: ' + diagnostics.slice(-16).join(' | ')
-    message += '\nAdmin decision: ' + fixtureSql('Read temporary security event reason', `select concat_ws(':',event,outcome,meta->>'reason') from public.admin_security_events order by created_at desc limit 4;`)
+    message += '\nAdmin decision: ' + fixtureSql('Read temporary security event reason', `select concat_ws(':',event,outcome,meta->>'reason') from public.admin_security_events order by created_at desc limit 4;
+      select 'request guard rows=' || count(*) from public.admin_login_throttles;
+      select 'account guard rows=' || count(*) from public.admin_account_attempts;`)
   }
   for (const secret of [password, httpCredentials.password, stageAuthorization, publicKey, serviceKey]) message = message.replaceAll(secret, '[masked]')
   console.error(`FAILED during ${phase}: ${message}`)
