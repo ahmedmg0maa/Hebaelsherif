@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import type { PressDatabase } from '../press/database'
+import type { D1Statement, PressDatabase } from '../press/database'
 
-export type HomeDatabase = PressDatabase
+export type HomeDatabase = PressDatabase & { batch<T>(statements: D1Statement[]): Promise<{ results: T[] }[]> }
 
 // The request scope is shared by the Worker entry and Vinext's RSC modules.
 const symbol = Symbol.for('heba.home.database')

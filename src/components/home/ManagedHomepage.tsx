@@ -11,19 +11,21 @@ import { HomepageMotion } from '@/components/home/HomepageMotion'
 import { BackToTop } from '@/components/motion/BackToTop'
 import { PressSpotlight } from '@/components/press/PressSpotlight'
 import { defaultLiveHome, homePhotos, type HomeImage, type HomeSectionId, type LiveHomeContent } from '@/lib/home/live-content'
+import { homeImageId } from '@/lib/home/image-reference'
 import '@/app/homepage.css'
 
-function HomePhoto({ media, hero = false, className = '' }: { media: HomeImage; hero?: boolean; className?: string }) {
+function HomePhoto({ media, hero = false, className = '', previewVersion }: { media: HomeImage; hero?: boolean; className?: string; previewVersion?: number }) {
   const bundled = Object.hasOwn(homePhotos, media.image)
   const [width, height] = bundled ? homePhotos[media.image as keyof typeof homePhotos] : [1600, 900]
   const file = bundled ? '/images/home/' + media.image : media.image
+  const previewFile = previewVersion !== undefined && homeImageId(file) ? file + '?draft=' + previewVersion : file
   const customFocus = media.focusX !== '50' || media.focusY !== '50'
   return (
     <picture className={`home-photo ${className}`}>
       {hero && media.image === 'hero' && <source type="image/webp" media="(max-width: 479px)" srcSet={`${file}-mobile.webp`} />}
       {bundled && <source type="image/webp" media="(max-width: 767px)" srcSet={`${file}-small.webp`} />}
       {bundled && <source type="image/webp" srcSet={`${file}.webp`} />}
-      <Image src={bundled ? `${file}.jpg` : file} width={width} height={height} alt={media.alt} unoptimized
+      <Image src={bundled ? `${file}.jpg` : previewFile} width={width} height={height} alt={media.alt} unoptimized
         style={customFocus ? { objectPosition: `${media.focusX}% ${media.focusY}%` } : undefined}
         loading={hero ? 'eager' : 'lazy'} fetchPriority={hero ? 'high' : 'low'} />
     </picture>
@@ -70,7 +72,7 @@ function HomeHeader({ content, visible }: { content: LiveHomeContent['header']; 
   )
 }
 
-export function ManagedHomepage({ content = defaultLiveHome, preview = false }: { content?: LiveHomeContent; preview?: boolean }) {
+export function ManagedHomepage({ content = defaultLiveHome, previewVersion }: { content?: LiveHomeContent; previewVersion?: number }) {
   preload('/fonts/amiri-arabic-700.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   preload('/fonts/ibm-plex-sans-arabic-400.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   const { hero, credentials, pain, audience, tracks, steps, about, press, courses, practice, books, sessions, cta } = content.sections
@@ -78,7 +80,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
   const visibleLink = (href: string) => !href.startsWith('#') || visible(href.slice(1) as HomeSectionId)
   const parts = {
     hero: (<section id="hero" className="home-hero home-dark home-cover" aria-labelledby="hero-title">
-          <HomePhoto media={hero} hero className="home-backdrop home-hero-photo" />
+          <HomePhoto previewVersion={previewVersion} media={hero} hero className="home-backdrop home-hero-photo" />
           <div className="home-wrap home-hero-inner">
             <div className="home-hero-copy">
               <p className="home-kicker">{hero.eyebrow}</p>
@@ -104,7 +106,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
           </div>
         </section>),
     pain: (<section id="pain" className="home-cover home-dark home-section home-pain" aria-labelledby="pain-title">
-          <HomePhoto media={pain} className="home-backdrop" />
+          <HomePhoto previewVersion={previewVersion} media={pain} className="home-backdrop" />
           <div className="home-wrap home-centered">
             <div data-home-reveal><Heading id="pain-title">{pain.heading}</Heading></div>
             <ul className="home-pain-cards" data-reveal-group>
@@ -114,7 +116,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
           </div>
         </section>),
     audience: (<section id="audience" className="home-section home-wrap home-split home-audience" aria-labelledby="audience-title">
-          <HomePhoto media={audience} className="home-arch" />
+          <HomePhoto previewVersion={previewVersion} media={audience} className="home-arch" />
           <div data-home-reveal>
             <Heading id="audience-title">{audience.heading}</Heading>
             <p className="home-lead">{audience.lead}</p>
@@ -128,7 +130,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
               <p className="home-lead">{tracks.lead}</p>
             </div>
             <div className="home-track-panels">
-              <HomePhoto media={tracks} className="home-backdrop" />
+              <HomePhoto previewVersion={previewVersion} media={tracks} className="home-backdrop" />
               {tracks.items.map((track, index) => (
                 <article className="home-track home-dark" key={index}>
                   <h3>{track.title}</h3>
@@ -141,7 +143,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
           </div>
         </section>),
     steps: (<section id="steps" className="home-section home-wrap home-steps" aria-labelledby="steps-title">
-          <HomePhoto media={steps} className="home-sticky-photo" />
+          <HomePhoto previewVersion={previewVersion} media={steps} className="home-sticky-photo" />
           <div>
             <div data-home-reveal><Heading id="steps-title">{steps.heading}</Heading></div>
             <ol className="home-timeline">
@@ -155,7 +157,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
         </section>),
     about: (<section id="about" className="home-section home-about" aria-labelledby="about-title">
           <div className="home-wrap home-split">
-            <HomePhoto media={about} className="home-outlined-photo" />
+            <HomePhoto previewVersion={previewVersion} media={about} className="home-outlined-photo" />
             <div data-home-reveal>
               <p className="home-kicker">{about.eyebrow}</p>
               <Heading id="about-title">{about.heading}</Heading>
@@ -169,7 +171,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
         </section>),
     press: (<PressSpotlight surface="home" copy={press} />),
     courses: (<section id="courses" className="home-section home-cover home-dark home-courses" aria-labelledby="courses-title">
-          <HomePhoto media={courses} className="home-backdrop" />
+          <HomePhoto previewVersion={previewVersion} media={courses} className="home-backdrop" />
           <div className="home-wrap">
             <div data-home-reveal><Heading id="courses-title">{courses.heading}</Heading></div>
             <div className="home-course-grid" data-reveal-group>
@@ -189,7 +191,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
           <LearningTour content={practice} practice={practice} />
         </section>),
     books: (<section id="books" className="home-section home-wrap home-split home-books" aria-labelledby="books-title">
-          <HomePhoto media={books} className="home-book-photo" />
+          <HomePhoto previewVersion={previewVersion} media={books} className="home-book-photo" />
           <div data-home-reveal>
             <p className="home-kicker">{books.eyebrow}</p>
             <Heading id="books-title">{books.heading}</Heading>
@@ -199,7 +201,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
           </div>
         </section>),
     sessions: (<section id="sessions" className="home-section home-cover home-dark home-sessions" aria-labelledby="sessions-title">
-          <HomePhoto media={sessions} className="home-backdrop" />
+          <HomePhoto previewVersion={previewVersion} media={sessions} className="home-backdrop" />
           <div className="home-wrap">
             <div className="home-session-panel home-glass" data-home-reveal>
               <p className="home-kicker">{sessions.eyebrow}</p>
@@ -213,7 +215,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
           </div>
         </section>),
     cta: (<section id="cta" className="home-section home-cover home-dark home-final" aria-labelledby="cta-title">
-          <HomePhoto media={cta} className="home-backdrop" />
+          <HomePhoto previewVersion={previewVersion} media={cta} className="home-backdrop" />
           <div className="home-wrap home-centered" data-home-reveal>
             <Heading id="cta-title">{cta.heading}</Heading>
             <p className="home-lead">{cta.lead}</p>
@@ -225,7 +227,7 @@ export function ManagedHomepage({ content = defaultLiveHome, preview = false }: 
   return (
     <div className="site-home bg-ivory text-ink">
       <HomepageMotion />
-      {preview && <p role="status" className="relative z-40 bg-deep-teal px-4 py-2 text-center text-on-dark">معاينة خاصة لمسودة الرئيسية</p>}
+      {previewVersion !== undefined && <p role="status" className="relative z-40 bg-deep-teal px-4 py-2 text-center text-on-dark">معاينة خاصة لمسودة الرئيسية</p>}
       <a href="#main-content" className="home-skip">تخطّي إلى المحتوى</a>
       <HomeHeader content={content.header} visible={visibleLink} />
       <main id="main-content" tabIndex={-1}>

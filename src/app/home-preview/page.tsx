@@ -15,5 +15,5 @@ export default async function PrivateHomePreview({ searchParams }: { searchParam
   if (!db || typeof version !== 'string' || !/^\d{1,10}$/.test(version)) notFound()
   const draft = await readHomePreview(db, Number(version))
   if (!draft) notFound()
-  return <ManagedHomepage content={draft} preview />
+  return <ManagedHomepage content={draft} previewVersion={Number(version)} />
 }

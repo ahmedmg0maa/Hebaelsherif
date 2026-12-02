@@ -1,6 +1,8 @@
 import { defaultLiveHome, type LiveHomeContent } from './live-content.ts'
 import { parseLiveHome } from './live-validation.ts'
 import { getHomeDatabase, type HomeDatabase } from './database.ts'
+import type { D1Statement } from '../press/database.ts'
+import type { PreparedHomeImage } from './images.ts'
 
 type StoredHome = { version: number; draft: string; published: string | null; published_version: number | null }
 type Revision = { version: number; operation: 'save' | 'publish' | 'restore'; created_at: string; restored_from: number | null }
@@ -44,16 +46,27 @@ export async function readHomePreview(db: HomeDatabase, version: number) {
 }
 
 type HomeWrite = { version: number; actor: string } & (
-  { operation: 'save'; draft: LiveHomeContent } | { operation: 'publish' } | { operation: 'restore'; revision: number }
+  { operation: 'save'; draft: LiveHomeContent; image?: PreparedHomeImage } | { operation: 'publish' } | { operation: 'restore'; revision: number }
 )
+
+async function writeDraft(db: HomeDatabase, statement: D1Statement, version: number, stamp: string, image?: PreparedHomeImage) {
+  if (!image) return statement.first<{ version: number }>()
+  // Use the same compare-and-swap condition for the blob and the draft. D1 rolls both back if the audit trigger fails.
+  const saveImage = db.prepare(`INSERT INTO home_images (id, mime, image, created_at)
+    SELECT ?, ?, ?, ? WHERE COALESCE((SELECT version FROM home_current WHERE id = 1), 0) = ?
+    ON CONFLICT (id) DO NOTHING`).bind(image.id, image.mime, image.bytes, stamp, version)
+  const [, write] = await db.batch<{ version: number }>([saveImage, statement])
+  return write.results[0] ?? null
+}
 
 export async function writeHome(db: HomeDatabase, input: HomeWrite, now = new Date()) {
   const { version, operation, actor } = input
   const stamp = now.toISOString()
   if (operation === 'save' && version === 0) {
-    return db.prepare(`INSERT INTO home_current (id, version, draft, actor, updated_at, operation)
+    const insert = db.prepare(`INSERT INTO home_current (id, version, draft, actor, updated_at, operation)
       VALUES (1, 1, ?, ?, ?, 'save') ON CONFLICT (id) DO NOTHING RETURNING version`)
-      .bind(JSON.stringify(input.draft), actor, stamp).first<{ version: number }>()
+      .bind(JSON.stringify(input.draft), actor, stamp)
+    return writeDraft(db, insert, version, stamp, input.image)
   }
   if (operation === 'publish') {
     return db.prepare(`UPDATE home_current SET version = version + 1, published = draft, published_version = version + 1,
@@ -69,7 +82,8 @@ export async function writeHome(db: HomeDatabase, input: HomeWrite, now = new Da
     if (!previous) return null
     document = decoded(previous.snapshot)
   }
-  return db.prepare(`UPDATE home_current SET version = version + 1, draft = ?, actor = ?, updated_at = ?, operation = ?, restored_from = ?
+  const update = db.prepare(`UPDATE home_current SET version = version + 1, draft = ?, actor = ?, updated_at = ?, operation = ?, restored_from = ?
     WHERE id = 1 AND version = ? RETURNING version`)
-    .bind(JSON.stringify(document), actor, stamp, operation, operation === 'restore' ? input.revision : null, version).first<{ version: number }>()
+    .bind(JSON.stringify(document), actor, stamp, operation, operation === 'restore' ? input.revision : null, version)
+  return writeDraft(db, update, version, stamp, operation === 'save' ? input.image : undefined)
 }

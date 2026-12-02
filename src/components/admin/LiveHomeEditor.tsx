@@ -6,7 +6,8 @@ import { AdminField, AdminTextarea } from '@/components/admin/AdminField'
 import { Button } from '@/components/ui/Button'
 import { changeLiveHome } from '@/lib/actions/live-home'
 import type { readHomeEditor } from '@/lib/home/cloudflare'
-import { defaultLiveHome, homeSectionLabels, type LiveHomeContent } from '@/lib/home/live-content'
+import { defaultLiveHome, homeSectionLabels, type HomeSectionId, type LiveHomeContent } from '@/lib/home/live-content'
+import { HOME_IMAGE_LIMIT, homeImageId } from '@/lib/home/image-reference'
 import { homeFieldLimit, HOME_LIMITS } from '@/lib/home/live-validation'
 
 type EditorState = Awaited<ReturnType<typeof readHomeEditor>>
@@ -106,8 +107,9 @@ export function LiveHomeEditor({ initial, canPublish }: { initial: EditorState; 
   const [draft, setDraft] = useState(initial.draft)
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string }>()
+  const [pending, setPending] = useState<{ section: HomeSectionId; file: File }>()
   const [confirm, setConfirm] = useState(false)
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved.draft)
+  const dirty = Boolean(pending) || JSON.stringify(draft) !== JSON.stringify(saved.draft)
   const comparison = changesBetween(saved.draft, saved.published)
 
   async function run(operation: 'save' | 'publish' | 'restore', revision?: number) {
@@ -115,7 +117,18 @@ export function LiveHomeEditor({ initial, canPublish }: { initial: EditorState; 
     setBusy(true)
     setFeedback(undefined)
     try {
-      const result = await changeLiveHome(operation, saved.version, operation === 'save' ? JSON.stringify(draft) : revision)
+      let payload: string | number | FormData | undefined = revision
+      if (operation === 'save') {
+        payload = JSON.stringify(draft)
+        if (pending) {
+          const upload = new FormData()
+          upload.set('draft', payload)
+          upload.set('section', pending.section)
+          upload.set('image', pending.file)
+          payload = upload
+        }
+      }
+      const result = await changeLiveHome(operation, saved.version, payload)
       if (!result.ok) {
         const field = result.field ? readableField(result.field) : ''
         setFeedback({ ok: false, text: field ? `${result.error} ${field}` : result.error })
@@ -123,6 +136,7 @@ export function LiveHomeEditor({ initial, canPublish }: { initial: EditorState; 
       }
       setSaved(result.editor)
       setDraft(result.editor.draft)
+      setPending(undefined)
       setConfirm(false)
       setFeedback({ ok: true, text: operation === 'publish' ? 'نُشرت الرئيسية للزائرات.' : operation === 'restore' ? 'استُعيدت النسخة إلى المسودة للمراجعة.' : 'حُفظت المسودة.' })
     } catch {
@@ -139,6 +153,7 @@ export function LiveHomeEditor({ initial, canPublish }: { initial: EditorState; 
         <Link href="/" prefetch={false} className="inline-flex min-h-11 items-center px-3 underline">فتح الرئيسية العامة</Link>
       </div>
       {dirty && <p className="text-sm font-semibold text-burgundy">توجد تعديلات على هذه الشاشة. احفظيها أولًا لرؤيتها في المعاينة.</p>}
+      {pending && <p className="text-sm text-text-soft" role="status">صورة {homeSectionLabels[pending.section]} جاهزة للحفظ. <bdi>{pending.file.name}</bdi></p>}
       {feedback && <p role={feedback.ok ? 'status' : 'alert'} className={feedback.ok ? 'font-semibold text-deep-teal' : 'font-semibold text-burgundy'}>{feedback.text}</p>}
       <details className="rounded-xl border border-line p-4">
         <summary className="cursor-pointer font-bold">مقارنة المسودة المحفوظة مع المنشور</summary>
@@ -161,6 +176,23 @@ export function LiveHomeEditor({ initial, canPublish }: { initial: EditorState; 
           <Button type="button" size="sm" variant="ghost" disabled={index === draft.order.length - 1} onClick={() => setDraft({ ...draft, order: ordered(draft.order, index, index + 1) })}>القسم لأسفل</Button>
         </div>
         {id === 'press' && <p className="mb-3 text-sm text-text-soft">يظهر عند وجود مواد منشورة ومختارة للرئيسية. <Link className="underline" href="/admin/press">إدارة المواد الإعلامية</Link></p>}
+        {'image' in draft.sections[id] && <div className="mb-4 space-y-2 rounded-xl border border-line p-4">
+          <AdminField label="رفع صورة للقسم" name={`upload-${id}`} type="file" accept="image/jpeg,image/png,image/webp"
+            disabled={Boolean(pending && pending.section !== id)} hint="اختاري JPEG أو PNG أو WebP حتى ٥٠٠ كيلوبايت. تُرفع صورة واحدة مع كل حفظ للمسودة."
+            example="صورة واضحة بصيغة WebP" onChange={event => {
+              const file = event.currentTarget.files?.[0]
+              event.currentTarget.value = ''
+              if (!file) return
+              if (file.size < 1 || file.size > HOME_IMAGE_LIMIT) {
+                setFeedback({ ok: false, text: 'حجم الصورة يجب ألا يتجاوز ٥٠٠ كيلوبايت.' })
+                return
+              }
+              setFeedback(undefined)
+              setPending({ section: id, file })
+            }} />
+          {pending?.section === id && <Button type="button" size="sm" variant="ghost" onClick={() => setPending(undefined)}>إلغاء اختيار الصورة</Button>}
+          {homeImageId((draft.sections[id] as { image: string }).image) && <p className="text-sm text-text-soft">في هذا القسم صورة سبق رفعها. افتحي معاينة المسودة لرؤيتها.</p>}
+        </div>}
         <Fields path={`sections.${id}`} values={draft.sections[id]} template={defaultLiveHome.sections[id]} set={value => setDraft({ ...draft, sections: { ...draft.sections, [id]: value } })} />
       </details>)}
       {(['header', 'footer'] as const).map(key => <details key={key} className="rounded-2xl border border-line bg-surface-raised p-4">

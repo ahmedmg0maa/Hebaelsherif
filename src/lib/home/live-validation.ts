@@ -1,4 +1,5 @@
 import { defaultLiveHome, homePhotos, type HomeSectionId, type LiveHomeContent } from './live-content.ts'
+import { homeImageId } from './image-reference.ts'
 
 export const HOME_LIMITS = { rows: 10, bytes: 75_000 }
 const anchors = new Set(['main-content', 'footer', ...defaultLiveHome.order.filter(id => id !== 'press')])
@@ -50,7 +51,7 @@ function readField(input: unknown, template: unknown, path: string): unknown {
   const value = input.trim()
   if (!value && !['alt', 'facebookHref'].includes(key)) throw new Error(path)
   if ((key === 'href' || key.endsWith('Href')) && !safeDestination(value, key === 'facebookHref')) throw new Error(path)
-  if (key === 'image' && !Object.hasOwn(homePhotos, value) && !/^\/(?:images|brand)\/(?:[a-z\d_-]+\/)*[a-z\d_-]+\.(?:avif|webp|png|jpe?g)$/i.test(value)) throw new Error(path)
+  if (key === 'image' && !Object.hasOwn(homePhotos, value) && !homeImageId(value) && !/^\/(?:images|brand)\/(?:[a-z\d_-]+\/)*[a-z\d_-]+\.(?:avif|webp|png|jpe?g)$/i.test(value)) throw new Error(path)
   if ((key === 'focusX' || key === 'focusY') && !/^(?:100|[1-9]?\d)$/.test(value)) throw new Error(path)
   return value
 }
