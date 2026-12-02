@@ -1,6 +1,10 @@
 # Connected customer journey (2026-12-02)
 
-Booking and checkout share their step styling, focus and scroll behavior. Checkout uses the published public masthead and offers direct links to product details and order history. The customer workspace carries the same petroleum, cream and gold palette. The classroom lets customers jump to the curriculum and returns focus to the selected lesson. Text lessons open without an empty video panel.
+Booking and checkout share their step styling, focus and scroll behavior. Checkout uses the published public masthead and offers direct links to product details and order history. The customer workspace carries the same petroleum, cream and gold palette. The classroom lets customers jump to the curriculum and returns focus to the selected lesson. Text lessons open without an empty video panel and retain paragraph breaks. After submission, booking and payment use document navigation to reach the saved record in the customer account.
+
+The [isolated Workerd acceptance](https://github.com/ahmedmg0maa/Hebaelsherif/actions/runs/46936366931) passed in Chrome with Pixel 7 and Galaxy Tab S9 emulation and Desktop Chrome. Each customer signed in, submitted and reloaded a booking, uploaded a payment receipt for review, and saved and reloaded progress for a text lesson. The test assigned classroom entitlement to the fixture account and made no actual bank transfer.
+
+Cloudflare deployed clean build `a5d2762` as Worker `e6176000-0bc3-4e48-80a2-fc4c81a8b548`. Both hosts served its stamp. The live browser followed the homepage booking link to the date picker, opened the published course and verified anonymous login redirects for checkout, account and lesson at 390, 768 and 1440 pixels. The browser waited for page initialization before using the date controls. No migration was applied. The prior Worker version is `1c3a4c22-aab6-400d-a9d3-b0336ea2fc0a`.
 
 # Public navigation, biography and channels (2026-12-02)
 
