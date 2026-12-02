@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -55,6 +56,14 @@ async function account(role) {
   const email = `learning-${role}@example.test`
   const data = await ok(service.auth.admin.createUser({ email, password, email_confirm: true }), 'Create fixture account')
   return { email, id: data.user.id }
+}
+function setupOwner(accountId) {
+  assert.match(accountId, /^[0-9a-f-]{36}$/)
+  const sql = `insert into public.admin_roles(user_id,role) values ('${accountId}','owner');
+    insert into public.owner_password_access(user_id,enabled) values ('${accountId}',true);`
+  const result = spawnSync('docker', ['exec', '-i', 'supabase_db_heba-learning', 'psql', '-U', 'postgres', '-d', 'postgres',
+    '-X', '-q', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' })
+  if (result.status !== 0) throw new Error(`Bootstrap isolated owner role: ${(result.stderr ?? '').split('\n').slice(0, 3).join(' ')}`)
 }
 async function loginCustomer(browser, base, account) {
   const context = await browser.newContext({ ignoreHTTPSErrors: true, httpCredentials })
@@ -130,8 +139,7 @@ try {
   const owner = await account('owner')
   const learner = await account('member')
   const outsider = await account('visitor')
-  await ok(service.from('admin_roles').insert({ user_id: owner.id, role: 'owner' }), 'Assign owner role')
-  await ok(service.from('owner_password_access').insert({ user_id: owner.id, enabled: true }), 'Enable owner fixture')
+  setupOwner(owner.id)
   const asset = await ok(service.from('media_assets').insert({ bucket: 'public-media', path: 'acceptance/cover.png', kind: 'image', visibility: 'public',
     title: 'غلاف الاختبار', rights_status: 'owned', rights_reference: 'fixture asset', processing_status: 'original' }).select('id').single(), 'Create fixture cover')
 
@@ -232,7 +240,10 @@ try {
   await member.page.goto(new URL('/dashboard/books', base).href)
   await expect(member.page.getByRole('link', { name: 'تحميل PDF' })).toHaveAttribute('href', bookPath)
   await member.page.goto(new URL(`/dashboard/courses/${courseSlug}/learn`, base).href)
-  await expect(member.page.getByText(memberLesson, { exact: true }).first()).toBeVisible()
+  await member.page.getByRole('button', { name: new RegExp(memberLesson) }).click()
+  await expect(member.page.getByText(memberText, { exact: true })).toBeVisible()
+  await member.page.getByRole('tab', { name: /الملفات/ }).click()
+  await expect(member.page.getByText('ملف الدرس التجريبي', { exact: true })).toBeVisible()
   for (const path of [bookPath, resourcePath]) {
     await checkFile(member.context, base, path)
     assert.equal((await stranger.context.request.get(new URL(path, base).href, { maxRedirects: 0 })).status(), 403)

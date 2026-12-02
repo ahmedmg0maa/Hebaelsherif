@@ -4,6 +4,9 @@ on:
     branches: ['acceptance/learning-cloudflare']
 permissions:
   contents: read
+concurrency:
+  group: learning-cloudflare-acceptance
+  cancel-in-progress: true
 jobs:
   owner-and-customer:
     runs-on: ubuntu-24.04
@@ -23,6 +26,7 @@ jobs:
           qa="$RUNNER_TEMP/heba-learning"
           mkdir -p "$qa"
           npx --yes supabase@2.106.0 init --workdir "$qa"
+          sed -i 's/^project_id = .*/project_id = "heba-learning"/' "$qa/supabase/config.toml"
           cp -r supabase/migrations "$qa/supabase/"
           sed -i '/^\[db.seed\]/,/^\[/{s/^enabled = true/enabled = false/;}' "$qa/supabase/config.toml"
           if ! npx --yes supabase@2.106.0 start --workdir "$qa" -x studio,imgproxy,edge-runtime,realtime,analytics,vector,meta > "$RUNNER_TEMP/heba-supabase-start.log" 2>&1; then

@@ -124,9 +124,9 @@ async function readPublishedCourses(slug?: string): Promise<CatalogCourse[]> {
       if (outlineError) break
       const batch = (outline ?? []) as PublishedLesson[]
       for (const lesson of batch) {
-        const module = lessonsByModule.get(lesson.module_id) ?? []
-        module.push(lesson)
-        lessonsByModule.set(lesson.module_id, module)
+        const moduleLessons = lessonsByModule.get(lesson.module_id) ?? []
+        moduleLessons.push(lesson)
+        lessonsByModule.set(lesson.module_id, moduleLessons)
       }
       if (batch.length < 500) break
     }
