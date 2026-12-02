@@ -46,6 +46,7 @@ jobs:
       - name: Verify owner workflow and separate customer permissions in Workerd
         env:
           HEBA_MOBILE_ACCEPTANCE: '1'
+          HEBA_CUSTOMER_JOURNEY: ${{ github.ref_name == 'acceptance/customer-journey' && '1' || '0' }}
         run: |
           python3 scripts/create-acceptance-epub.py "$RUNNER_TEMP/heba-acceptance.epub"
           node scripts/verify-learning-cloudflare.mjs "$RUNNER_TEMP/heba-learning-status.json" "$RUNNER_TEMP/heba-acceptance.epub"

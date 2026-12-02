@@ -410,6 +410,23 @@ try {
   const base = await server.ready
   assert.equal((await server.dispatchFetch(new URL('/', base))).status, 401)
   browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-certificate-errors'] })
+  if (process.env.HEBA_CUSTOMER_JOURNEY === '1') {
+    phase = 'customer booking, checkout and lesson'
+    const courseId = crypto.randomUUID()
+    fixtureSql('Seed a published course in the disposable catalog', `
+      with product as (
+        insert into public.products(type,slug,title,price,currency,is_published)
+          values ('course','${courseSlug}','${courseTitle}',25,'EGP',true) returning id
+      ), course as (
+        insert into public.courses(id,product_id,slug,title,is_published)
+          select ${fixtureId(courseId)},id,'${courseSlug}','${courseTitle}',true from product returning id
+      ), module as (
+        insert into public.course_modules(course_id,title) select id,'وحدة الاختبار' from course returning id
+      )
+      insert into public.course_lessons(module_id,title,description)
+        select id,'${publicLesson}','${freeText}' from module;`)
+    await checkCustomerJourney(browser, base, { id: courseId })
+  } else {
   const ownerContext = await appContext(browser, base)
   admin = await ownerContext.newPage()
   admin.on('response', response => {
@@ -496,8 +513,6 @@ try {
     assert.ok(!(await published.content()).includes(memberText))
     await guest.close()
 
-    phase = 'customer journey from booking through checkout and classroom'
-    await checkCustomerJourney(browser, base, course)
     const { context: nonmember } = await loginCustomer(browser, base, outsider)
     const profiles = [['Pixel 7', browser], ['Galaxy Tab S9', browser]]
     if (process.env.HEBA_WEBKIT_ACCEPTANCE === '1') {
@@ -655,6 +670,7 @@ try {
     commit;`)
   for (const path of [resourcePath, bookPath, epubPath]) assert.equal((await member.context.request.get(new URL(path, base).href)).status(), 403)
   console.log('PASS Workerd: EPUB download, WebM/MP4/MOV playback, protected ranges, direct Storage denial and revocation.')
+  }
   }
 } catch (error) {
   let message = String(error.message)
