@@ -42,8 +42,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
         }
       />
-      {/* pb-28 keeps content clear of the mobile bottom tab bar */}
-      <main id="workspace-main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 lg:px-10 lg:pb-8">
+      <main id="workspace-main" tabIndex={-1} className="min-w-0 flex-1 px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:px-10 lg:pb-8">
         <DashboardTopbar />
         {children}
       </main>
