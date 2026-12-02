@@ -22,6 +22,12 @@
       "database_name": "heba-home-content",
       "database_id": "fd78a8e4-551e-4ea1-a9d2-0ca68850911c",
       "migrations_dir": "cloudflare/home-migrations"
+    },
+    {
+      "binding": "PRESS_DB",
+      "database_name": "heba-press-content",
+      "database_id": "fbde178b-7db7-42c1-b2b2-248abda5d0aa",
+      "migrations_dir": "cloudflare/press-migrations"
     }
   ],
   "cache": {
