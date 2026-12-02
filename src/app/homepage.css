@@ -38,6 +38,10 @@ html.dark .home-kicker { color: var(--color-aqua); }
 .home-skip:not(:focus) { clip-path: inset(50%); }
 .home-header { position: fixed; inset: 0 0 auto; z-index: 60; color: var(--home-on-image); background: linear-gradient(to bottom, color-mix(in srgb, var(--color-deep-teal) 90%, transparent), transparent); transition: background-color .28s, color .28s, box-shadow .28s; }
 .home-header[data-solid], .home-header:has(.home-menu[open]) { color: var(--color-ink); background: color-mix(in srgb, var(--color-ivory) 95%, transparent); backdrop-filter: blur(16px); box-shadow: var(--shadow-card); }
+.site-home .public-header.home-header:not([data-solid]) { border-color: #f8e5be38; backdrop-filter: none; }
+.site-home .public-header.home-header:not([data-solid]) :is(.public-brand-name, [aria-label="التنقل الرئيسي"] > ul > li > a, .public-more > summary) { color: #fffaef; }
+.site-home .public-header.home-header:not([data-solid]) .public-booking { background: #e8cda4; color: #173740; }
+.site-home .public-header.home-header:not([data-solid]) .public-brand-name + span { color: #f3dfb8; }
 .home-progress { position: absolute; inset: 0 0 auto; block-size: 3px; }
 .home-progress span { display: block; inline-size: 100%; block-size: 100%; background: var(--color-aqua); transform: scaleX(var(--home-scroll, 0)); transform-origin: right; }
 .home-header-inner { min-block-size: var(--home-header-height); display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
@@ -81,11 +85,21 @@ html.dark .site-home .home-photo img { filter: none; }
 .home-primary.button-interactive:hover::after { animation: home-sheen 660ms ease-out; }
 @keyframes home-sheen { from { transform: translateX(120%); } to { transform: translateX(-120%); } }
 
-.home-credentials { padding-block: clamp(2.75rem, 5vw, 4.5rem); }
-.home-credentials .home-title { font-size: clamp(2rem, 3vw, 3.1rem); }
-.home-credential-card { display: grid; align-content: center; justify-items: center; gap: .3rem; inline-size: min(100%, 16rem); min-block-size: 6rem; margin-block-start: 1.5rem; padding: .85rem; text-align: center; border: 1px solid var(--color-line); border-radius: var(--home-radius); color: var(--color-ink); background: var(--home-paper); }
-.home-credential-card strong { font-size: 1.14rem; }
-.home-credential-card small { font-size: .8rem; }
+.home-credentials { padding-block: clamp(2.65rem, 5.5vw, 5.4rem); border-block-start: 1px solid var(--color-line); }
+.home-credentials-layout { display: grid; grid-template-columns: 1fr 1.5fr; align-items: center; gap: clamp(1.4rem,5vw,4.5rem); }
+.home-credentials .home-title { font-size: clamp(2.5rem, 4.3vw, 4.3rem); }
+.home-credential-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(14rem,100%),1fr)); gap: .75rem; padding: 0; list-style: none; }
+.home-credential-card { position: relative; display: flex; align-items: center; gap: clamp(.9rem,3vw,2rem); padding: clamp(1rem,3vw,1.65rem); min-block-size: 8.5rem; overflow: hidden; isolation: isolate; border: 1px solid #a8804b; border-radius: 1.3rem; color: #fff8eb; background: radial-gradient(circle at 100% 5%,#365f63,#173740 62%); }
+.home-credential-card::before { content: ""; pointer-events: none; position: absolute; inset: .5rem; border: 1px solid #f1d3a534; border-radius: .95rem; z-index: -1; }
+.home-credential-card strong { display: block; font-family: var(--font-heading); font-size: clamp(1.45rem,3vw,2.5rem); line-height: 1.3; }
+.home-credential-card div span { display: block; margin-block-start: .4rem; color: #eed7b1; font-size: .88rem; }
+.credential-mark { display: grid; flex: 0 0 auto; inline-size: clamp(3.9rem,7vw,5.5rem); aspect-ratio: 1; place-items: center; border: 1px solid #d8b47586; border-radius: 50%; color: #f0d2a2; }
+.credential-mark svg { inline-size: 58%; }
+@media (max-width: 760px) { .home-credentials-layout { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: no-preference) {
+  .home-credential-card:not([data-reveal-pending]) .credential-mark svg { animation: credential-mark-in .85s var(--home-reveal-ease) both; }
+  @keyframes credential-mark-in { from { transform: rotate(-25deg) scale(.82); opacity: .4; } }
+}
 
 .home-pain { min-block-size: 35rem; display: grid; align-content: center; }
 .home-pain .home-backdrop img { object-position: center 64%; }

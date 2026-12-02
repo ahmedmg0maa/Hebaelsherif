@@ -32,9 +32,9 @@ function Quiz({ content, version }: { content: GuidedAssessmentContent; version?
   if (!question) return null
 
   return (
-    <div ref={rootRef} data-start-here-quiz data-version={version ?? undefined} data-hydrated="false" className="mx-auto max-w-5xl overflow-hidden rounded-3xl border border-line bg-surface-raised shadow-card">
+    <div ref={rootRef} data-start-here-quiz data-version={version ?? undefined} data-hydrated="false" className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-line bg-surface-raised shadow-card">
       <div className="grid lg:grid-cols-[.8fr_1.2fr]">
-      <div className="border-b border-line bg-ivory/65 p-6 sm:p-9 lg:border-b-0 lg:border-e">
+      <div className="start-quiz-intro p-6 sm:p-9">
         <p className="text-sm font-bold text-burgundy">{content.eyebrow}</p>
         <h2 className="mt-4 font-heading text-3xl leading-snug font-bold text-deep-teal sm:text-4xl">{content.heading}</h2>
         <p className="mt-4 leading-loose text-text-soft">{content.lead}</p>

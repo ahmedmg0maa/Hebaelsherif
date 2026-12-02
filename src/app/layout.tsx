@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
+import "./public-experience.css";
 import { MotionPreferenceController } from "@/components/motion/MotionToggle";
 
 // A nonce-bearing HTML shell must be rendered per request in both adapters.
