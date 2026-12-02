@@ -234,7 +234,7 @@ async function seekVideo(player) {
   await player.evaluate(video => video.pause())
 }
 
-async function checkMobileVideo(browser, base, course, video, profile) {
+async function checkMobileVideo(browser, base, course, video, profile, nonmember) {
   const device = devices[profile]
   assert.ok(device, profile)
   const customer = await account(`seek-${profile.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${video.format}`)
@@ -258,7 +258,9 @@ async function checkMobileVideo(browser, base, course, video, profile) {
       assert.deepEqual(await response.body(), video.bytes.subarray(start, end + 1))
     }
     const seekOptions = { headers: { Range: 'bytes=4096-4127' }, maxRedirects: 0 }
-    assert.ok([302, 307, 401, 403].includes((await visitor.request.get(url, seekOptions)).status()))
+    for (const context of [visitor, nonmember]) {
+      assert.ok([302, 307, 401, 403].includes((await context.request.get(url, seekOptions)).status()))
+    }
     fixtureSql('Revoke access during the mobile admission',
       `delete from public.course_enrollments where user_id=${fixtureId(customer.id)} and course_id=${fixtureId(course.id)};`)
     assert.equal((await member.context.request.get(url, seekOptions)).status(), 403)
@@ -388,6 +390,33 @@ try {
     console.log(`PASS owner: saved ${format} decodes and plays in private preview.`)
   }
 
+  if (process.env.HEBA_MOBILE_ACCEPTANCE === '1') {
+    phase = 'owner publication for mobile playback'
+    await admin.goto(new URL('/admin/courses', base).href)
+    const row = admin.getByRole('row').filter({ hasText: courseSlug })
+    await row.getByRole('button', { name: 'نشر', exact: true }).click()
+    await expect(row.getByRole('button', { name: 'إخفاء', exact: true })).toBeVisible({ timeout: 30_000 })
+    const guest = await appContext(browser, base)
+    const published = await guest.newPage()
+    await published.goto(new URL(`/courses/${courseSlug}`, base).href)
+    await expect(published.getByRole('heading', { name: courseTitle })).toBeVisible()
+    assert.ok(!(await published.content()).includes(memberText))
+    await guest.close()
+
+    const { context: nonmember } = await loginCustomer(browser, base, outsider)
+    const profiles = [['Pixel 7', browser], ['Galaxy Tab S9', browser]]
+    if (process.env.HEBA_WEBKIT_ACCEPTANCE === '1') {
+      safariEngine = await webkit.launch()
+      profiles.push(['iPhone 15', safariEngine], ['iPad (gen 11)', safariEngine])
+    }
+    for (const [profile, engine] of profiles) {
+      for (const video of videos.filter(item => item.format !== 'webm')) {
+        phase = `mobile playback and seeking on ${profile}, ${video.format}`
+        await checkMobileVideo(engine, base, course, video, profile, nonmember)
+      }
+    }
+    await nonmember.close()
+  } else {
   phase = 'book creation, protected upload and private review'
   await openEditor(admin, base, 'books', bookTitle, bookSlug)
   const book = await ok(service.from('books').select('id,product_id').eq('slug', bookSlug).single(), 'Read stored book')
@@ -518,20 +547,6 @@ try {
   const outline = await ok(strangerApi.from('published_course_lessons').select('title,preview_text').eq('id', lesson.id).single(), 'Check public outline projection')
   assert.equal(outline.preview_text, null)
 
-  if (process.env.HEBA_MOBILE_ACCEPTANCE === '1') {
-    const profiles = [['Pixel 7', browser], ['Galaxy Tab S9', browser]]
-    if (process.env.HEBA_WEBKIT_ACCEPTANCE === '1') {
-      safariEngine = await webkit.launch()
-      profiles.push(['iPhone 15', safariEngine], ['iPad (gen 11)', safariEngine])
-    }
-    for (const [profile, engine] of profiles) {
-      for (const video of videos.filter(item => item.format !== 'webm')) {
-        phase = `mobile playback and seeking on ${profile}, ${video.format}`
-        await checkMobileVideo(engine, base, course, video, profile)
-      }
-    }
-  }
-
   phase = 'unlisting continuity and entitlement revocation'
   await admin.goto(new URL('/admin/courses', base).href)
   await admin.getByRole('row').filter({ hasText: courseSlug }).getByRole('button', { name: 'إخفاء', exact: true }).click()
@@ -545,6 +560,7 @@ try {
     commit;`)
   for (const path of [resourcePath, bookPath, epubPath]) assert.equal((await member.context.request.get(new URL(path, base).href)).status(), 403)
   console.log('PASS Workerd: EPUB download, WebM/MP4/MOV playback, protected ranges, direct Storage denial and revocation.')
+  }
 } catch (error) {
   let message = String(error.message)
   if (admin) {
