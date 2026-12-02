@@ -36,6 +36,7 @@ const memberText = 'هذا نص خاص بالمشتركات لفحص أثر من
 const freeText = 'هذه مقدمة تجريبية طويلة بما يكفي وتظهر للزائرات بعد النشر.'
 const courseSlug = 'learning-acceptance-course'
 const bookSlug = 'learning-acceptance-book'
+const mobileScope = process.env.HEBA_MOBILE_ACCEPTANCE === '1'
 
 function pdfFixture() {
   const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -354,28 +355,32 @@ try {
   await expect(admin.getByText('أُضيفت الوحدة.', { exact: true })).toBeVisible({ timeout: 30_000 })
   await admin.reload()
   await installLesson(admin, publicLesson, freeText, true)
-  const lessonRow = await installLesson(admin, memberLesson, memberText, false)
-  await uploadFile(lessonRow.locator('form').filter({ has: admin.getByText('إضافة مورد للدرس', { exact: true }) }), 'ملف الدرس التجريبي')
-  const lesson = await ok(service.from('course_lessons').select('id,lesson_resources(id,title,kind,archived_at)').eq('title', memberLesson).single(), 'Read persisted lesson and resource relationship after upload')
-  assert.equal(lesson.lesson_resources.length, 1)
-  const resource = lesson.lesson_resources[0]
-  assert.equal(resource.title, 'ملف الدرس التجريبي')
-  console.log('PASS course: draft, lesson edits and the Storage upload persist in PostgREST.')
-  phase = 'refresh the curriculum and preview the uploaded PDF'
-  await admin.goto(new URL(`/admin/courses/${course.id}/curriculum?review=1`, base).href)
-  await expect(admin.getByRole('heading', { name: `منهج: ${courseTitle}` })).toBeVisible({ timeout: 10_000 })
-  const resourceRow = admin.getByRole('region', { name: 'موارد الدرس الحالية' }).filter({ hasText: 'ملف الدرس التجريبي' })
-  const resourceReview = await resourceRow.getByRole('link', { name: 'تنزيل للمراجعة' }).getAttribute('href')
-  await checkFile(ownerContext, base, resourceReview)
-  const resourcePath = `/dashboard/courses/resources/${resource.id}/download`
+  let lessonRow, lesson, resourceReview, resourcePath
+  if (!mobileScope) {
+    lessonRow = await installLesson(admin, memberLesson, memberText, false)
+    await uploadFile(lessonRow.locator('form').filter({ has: admin.getByText('إضافة مورد للدرس', { exact: true }) }), 'ملف الدرس التجريبي')
+    lesson = await ok(service.from('course_lessons').select('id,lesson_resources(id,title,kind,archived_at)').eq('title', memberLesson).single(), 'Read persisted lesson and resource relationship after upload')
+    assert.equal(lesson.lesson_resources.length, 1)
+    const resource = lesson.lesson_resources[0]
+    assert.equal(resource.title, 'ملف الدرس التجريبي')
+    console.log('PASS course: draft, lesson edits and the Storage upload persist in PostgREST.')
+    phase = 'refresh the curriculum and preview the uploaded PDF'
+    await admin.goto(new URL(`/admin/courses/${course.id}/curriculum?review=1`, base).href)
+    await expect(admin.getByRole('heading', { name: `منهج: ${courseTitle}` })).toBeVisible({ timeout: 10_000 })
+    const resourceRow = admin.getByRole('region', { name: 'موارد الدرس الحالية' }).filter({ hasText: 'ملف الدرس التجريبي' })
+    resourceReview = await resourceRow.getByRole('link', { name: 'تنزيل للمراجعة' }).getAttribute('href')
+    await checkFile(ownerContext, base, resourceReview)
+    resourcePath = `/dashboard/courses/resources/${resource.id}/download`
+  }
 
   const videos = []
-  const formats = [{ format: 'webm', mimeType: 'video/webm', title: memberLesson }, ...additionalVideos]
+  const formats = mobileScope ? additionalVideos : [{ format: 'webm', mimeType: 'video/webm', title: memberLesson }, ...additionalVideos]
   for (const { format, mimeType, title } of formats) {
     phase = `upload and play the saved ${format} in owner preview`
     const bytes = format === 'webm' ? await createTestVideo(ownerContext)
       : readFileSync(new URL(`../tests/fixtures/learning/lesson-h264.${format}`, import.meta.url))
     const row = format === 'webm' ? lessonRow : await installLesson(admin, title, memberText, false)
+    await admin.goto(new URL(`/admin/courses/${course.id}/curriculum?upload=${format}`, base).href)
     await uploadFile(row.locator('form').filter({ has: admin.getByText('فيديو الدرس حتى 50MB', { exact: true }) }),
       title, { name: `lesson-acceptance.${format}`, mimeType, buffer: bytes })
     const stored = await ok(service.from('course_lessons').select('id,video_path').eq('title', title).single(), 'Read bound video')
@@ -390,7 +395,7 @@ try {
     console.log(`PASS owner: saved ${format} decodes and plays in private preview.`)
   }
 
-  if (process.env.HEBA_MOBILE_ACCEPTANCE === '1') {
+  if (mobileScope) {
     phase = 'owner publication for mobile playback'
     await admin.goto(new URL('/admin/courses', base).href)
     const row = admin.getByRole('row').filter({ hasText: courseSlug })
