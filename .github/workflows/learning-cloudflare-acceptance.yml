@@ -44,4 +44,6 @@ jobs:
           export RAYON_NUM_THREADS=2
           corepack pnpm build:vinext
       - name: Verify owner workflow and separate customer permissions in Workerd
-        run: node scripts/verify-learning-cloudflare.mjs "$RUNNER_TEMP/heba-learning-status.json"
+        run: |
+          python3 scripts/create-acceptance-epub.py "$RUNNER_TEMP/heba-acceptance.epub"
+          node scripts/verify-learning-cloudflare.mjs "$RUNNER_TEMP/heba-learning-status.json" "$RUNNER_TEMP/heba-acceptance.epub"

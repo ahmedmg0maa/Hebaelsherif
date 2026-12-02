@@ -56,7 +56,8 @@ export async function streamProtectedObject(request, signedUrl, providerUrl, dis
     headers.set('Content-Type', 'application/octet-stream')
     headers.set('Content-Disposition', attachmentDisposition(disposition.filename))
   } else {
-    headers.set('Content-Type', ['video/mp4', 'video/webm', 'video/quicktime'].includes(disposition.videoMime) ? disposition.videoMime : 'application/octet-stream')
+    const videoMime = disposition.videoMime ?? upstream.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase()
+    headers.set('Content-Type', ['video/mp4', 'video/webm', 'video/quicktime'].includes(videoMime) ? videoMime : 'application/octet-stream')
   }
   return new Response(upstream.body, { status: upstream.status, headers })
 }
