@@ -955,3 +955,5 @@ Use one responsive public header and footer for the homepage and interior routes
 
 When a browser does not accept QuickTime MIME but accepts MP4, request a compatible MIME for the same protected MOV bytes. The existing session and entitlement checks apply to the hint and every range. Preserve the normal QuickTime MIME otherwise. Reserve space above the fixed dashboard navigation across every viewport where it is displayed, including tablets.
 
+
+- The shared public masthead keeps the same color and controls on every public route. Interior cover photographs are selected by route, independently of the Arabic title. The About story uses the published About photograph and honors its visibility and crop. Footer channel URLs share the versioned homepage publication flow. Missing channels on historical documents default to empty. Only the original stock section order on legacy documents moves credentials after the biography. Custom orders remain intact.

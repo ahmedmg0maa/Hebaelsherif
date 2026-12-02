@@ -32,7 +32,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const { query, results } = await searchPublishedContent(rawQuery)
 
   return <main>
-    <PageHero compact eyebrow="بحث واضح" title="ما الذي تبحثين عنه؟" lead="ابحثي بكلمة عن موضوع يهمكِ أو باسم خدمة، لتصلي إلى ما تحتاجينه بسهولة." />
+    <PageHero scene="about" compact eyebrow="بحث واضح" title="ما الذي تبحثين عنه؟" lead="ابحثي بكلمة عن موضوع يهمكِ أو باسم خدمة، لتصلي إلى ما تحتاجينه بسهولة." />
     <Section>
       <form role="search" method="get" action="/search" className="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border border-line bg-surface-raised p-4 shadow-card sm:flex-row">
         <label htmlFor="public-search" className="sr-only">كلمة البحث</label>

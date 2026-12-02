@@ -1,4 +1,5 @@
-import Image from 'next/image'
+import { HomePhoto } from './HomePhoto'
+import { Credentials } from './Credentials'
 import Link from 'next/link'
 import { Fragment } from 'react'
 import { preload } from 'react-dom'
@@ -9,29 +10,10 @@ import { LearningTour } from '@/components/home/LearningTour'
 import { HomepageMotion } from '@/components/home/HomepageMotion'
 import { BackToTop } from '@/components/motion/BackToTop'
 import { PressSpotlight } from '@/components/press/PressSpotlight'
-import { defaultLiveHome, homePhotos, type HomeImage, type HomeSectionId, type LiveHomeContent } from '@/lib/home/live-content'
+import { defaultLiveHome, type HomeSectionId, type LiveHomeContent } from '@/lib/home/live-content'
 import type { PublicNavigationItem } from '@/lib/data/cms'
 import { sharedFooterLinks, sharedHeaderLinks } from '@/lib/home/public-navigation'
-import { homeImageId } from '@/lib/home/image-reference'
 import '@/app/homepage.css'
-
-function HomePhoto({ media, hero = false, className = '', previewVersion }: { media: HomeImage; hero?: boolean; className?: string; previewVersion?: number }) {
-  const bundled = Object.hasOwn(homePhotos, media.image)
-  const [width, height] = bundled ? homePhotos[media.image as keyof typeof homePhotos] : [1600, 900]
-  const file = bundled ? '/images/home/' + media.image : media.image
-  const previewFile = previewVersion !== undefined && homeImageId(file) ? file + '?draft=' + previewVersion : file
-  const customFocus = media.focusX !== '50' || media.focusY !== '50'
-  return (
-    <picture className={`home-photo ${className}`}>
-      {hero && media.image === 'hero' && <source type="image/webp" media="(max-width: 479px)" srcSet={`${file}-mobile.webp`} />}
-      {bundled && <source type="image/webp" media="(max-width: 767px)" srcSet={`${file}-small.webp`} />}
-      {bundled && <source type="image/webp" srcSet={`${file}.webp`} />}
-      <Image src={bundled ? `${file}.jpg` : previewFile} width={width} height={height} alt={media.alt} unoptimized
-        style={customFocus ? { objectPosition: `${media.focusX}% ${media.focusY}%` } : undefined}
-        loading={hero ? 'eager' : 'lazy'} fetchPriority={hero ? 'high' : 'low'} />
-    </picture>
-  )
-}
 
 function Arrow() {
   return <span className="home-arrow" aria-hidden>←</span>
@@ -48,7 +30,6 @@ export function ManagedHomepage({ content = defaultLiveHome, previewVersion, fla
   preload('/fonts/ibm-plex-sans-arabic-400.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   const { hero, credentials, pain, audience, tracks, steps, about, press, courses, practice, books, sessions, cta } = content.sections
   const visible = (id: HomeSectionId) => !content.hidden.includes(id)
-  const approvedCredentials = credentials.items.filter(({ title, text }) => title.trim() && !/^(?:مكان (?:الاعتماد|الشهادة)|حجز مكان)/u.test(title.trim()) && !/اعتماد التالي/u.test(text))
   const visibleLink = (href: string) => !href.startsWith('#') || visible(href.slice(1) as HomeSectionId)
   const parts = {
     hero: (<section id="hero" className="home-hero home-dark home-cover" aria-labelledby="hero-title">
@@ -70,19 +51,7 @@ export function ManagedHomepage({ content = defaultLiveHome, previewVersion, fla
             {visible("tracks") && <a href="#tracks" className="home-scroll-cue" aria-label="استكشفي المسارات"><span aria-hidden>↓</span></a>}
           </div>
         </section>),
-    credentials: approvedCredentials.length > 0 ? (
-      <section id="credentials" className="home-credentials" aria-labelledby="credentials-title">
-        <div className="home-wrap home-credentials-layout">
-          <div data-home-reveal><Heading id="credentials-title">{credentials.heading === 'اعتمادات وشراكات' ? 'الاعتماد المهني' : credentials.heading}</Heading></div>
-          <ul className="home-credential-list" data-reveal-group>
-            {approvedCredentials.map(({ title, text }, index) => <li key={index} data-home-reveal className="home-credential-card">
-              <span aria-hidden className="credential-mark"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.15"><circle cx="24" cy="24" r="17"/><path d="M24 2c1.8 12.7 8.1 19 22 22-13.9 3-20.2 9.3-22 22C22.2 33.3 15.9 27 2 24 15.9 21 22.2 14.7 24 2Z"/><circle cx="24" cy="24" r="3"/></svg></span>
-              <div><strong dir="auto">{title}</strong>{text && <span dir="auto">{text}</span>}</div>
-            </li>)}
-          </ul>
-        </div>
-      </section>
-    ) : null,
+    credentials: <Credentials content={credentials} />,
     pain: (<section id="pain" className="home-cover home-dark home-section home-pain" aria-labelledby="pain-title">
           <HomePhoto previewVersion={previewVersion} media={pain} className="home-backdrop" />
           <div className="home-wrap home-centered">
@@ -207,7 +176,7 @@ export function ManagedHomepage({ content = defaultLiveHome, previewVersion, fla
       <HomepageMotion />
       {previewVersion !== undefined && <p role="status" className="relative z-40 bg-deep-teal px-4 py-2 text-center text-on-dark">معاينة خاصة لمسودة الرئيسية</p>}
       <a href="#main-content" className="home-skip">تخطّي إلى المحتوى</a>
-      <PublicHeader flags={flags} items={sharedHeaderLinks(content, navigation)} primary={content.header} overlay={visible("hero") && content.order.filter(visible)[0] === "hero"} />
+      <PublicHeader flags={flags} items={sharedHeaderLinks(content, navigation)} primary={content.header} />
       <main id="main-content" tabIndex={-1}>
         {!visible('hero') && <h1 className="sr-only">هبة الشريف</h1>}
         {content.order.filter(visible).map(id => <Fragment key={id}>{parts[id]}</Fragment>)}

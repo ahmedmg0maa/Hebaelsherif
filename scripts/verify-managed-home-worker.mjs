@@ -49,6 +49,16 @@ const config = {
 async function acceptData(db, publicHome, guestPreview) {
   const content = structuredClone(defaultLiveHome)
   assert.deepEqual(parseLiveHome(JSON.stringify(content)), { ok: true, content })
+  const legacy = structuredClone(content)
+  for (const field of ['instagramHref', 'youtubeHref', 'linkedinHref', 'tiktokHref']) delete legacy.footer[field]
+  legacy.order = Object.keys(legacy.sections)
+  assert.deepEqual(parseLiveHome(JSON.stringify(legacy)), { ok: true, content })
+  legacy.order.reverse()
+  assert.deepEqual(parseLiveHome(JSON.stringify(legacy)).content.order, legacy.order)
+  content.footer.instagramHref = 'https://www.youtube.com/@isolated'
+  assert.equal(parseLiveHome(JSON.stringify(content)).ok, false)
+  content.footer.instagramHref = 'https://www.instagram.com/isolated_test'
+  assert.deepEqual(parseLiveHome(JSON.stringify(content)), { ok: true, content })
   content.sections.hero.primaryHref = '/auth/admin'
   assert.equal(parseLiveHome(JSON.stringify(content)).ok, false)
   content.sections.hero.primaryHref = '/booking'
@@ -61,6 +71,7 @@ async function acceptData(db, publicHome, guestPreview) {
   assert.equal(concurrent.filter(Boolean).length, 1)
   assert.equal((await readHomeEditor(db)).draft.sections.about.heading, marker)
   assert.ok(!(await publicHome()).includes(marker))
+  assert.ok(!(await publicHome()).includes('href="https://www.instagram.com/isolated_test"'))
   const preview = await guestPreview(1)
   assert.equal(preview.status, 404)
   assert.match(preview.headers.get('cache-control') ?? '', /no-store/)
@@ -68,6 +79,8 @@ async function acceptData(db, publicHome, guestPreview) {
   assert.deepEqual(await writeHome(db, { operation: 'publish', version: 1, actor: 'isolated-fixture' }), { version: 2 })
   const publicHtml = await publicHome()
   assert.ok(publicHtml.includes(marker))
+  assert.ok(publicHtml.includes('href="https://www.instagram.com/isolated_test"'))
+  assert.equal((await readHomeEditor(db)).published.footer.instagramHref, content.footer.instagramHref)
   assert.ok(!publicHtml.includes('id="courses-title"'))
   assert.ok(publicHtml.indexOf('id="about-title"') < publicHtml.indexOf('id="hero-title"'))
   assert.equal(await writeHome(db, { operation: 'restore', version: 1, revision: 0, actor: 'isolated-fixture' }), null)

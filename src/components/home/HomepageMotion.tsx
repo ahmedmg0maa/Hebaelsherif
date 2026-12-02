@@ -9,8 +9,6 @@ export function HomepageMotion() {
     const root = marker.current?.closest<HTMLElement>('.site-home')
     if (!root) return
 
-    const header = root.querySelector<HTMLElement>('.home-header')
-    const menu = root.querySelector<HTMLDetailsElement>('.home-menu')
     const timeline = root.querySelector<HTMLOListElement>('.home-timeline')
     const steps = Array.from(root.querySelectorAll<HTMLElement>('[data-home-step]'))
     const reveals = Array.from(root.querySelectorAll<HTMLElement>('[data-home-reveal]'))
@@ -48,10 +46,6 @@ export function HomepageMotion() {
       if (frame) return
       frame = window.requestAnimationFrame(() => {
         frame = 0
-        const { scrollHeight, clientHeight } = document.documentElement
-        const scroll = window.scrollY
-        header?.toggleAttribute('data-solid', scroll > 60)
-        header?.style.setProperty('--home-scroll', String(scroll / Math.max(1, scrollHeight - clientHeight)))
         if (timeline && !reduced.matches) {
           const marker = window.innerHeight * 0.67
           const bounds = timeline.getBoundingClientRect()
@@ -96,23 +90,11 @@ export function HomepageMotion() {
       }
       updateScroll()
     }
-    function closeOnLink(event: MouseEvent) {
-      if ((event.target as Element).closest('a') && menu) menu.open = false
-    }
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape' && menu?.open) {
-        menu.open = false
-        menu.querySelector('summary')?.focus()
-      }
-    }
-
     updateScroll()
     window.addEventListener('scroll', updateScroll, { passive: true })
     window.addEventListener('resize', updateScroll, { passive: true })
     reduced.addEventListener('change', onPreferenceChange)
     root.addEventListener('pointermove', moveCard, { passive: true })
-    menu?.addEventListener('click', closeOnLink)
-    menu?.addEventListener('keydown', closeOnEscape)
     for (const card of cards) card.addEventListener('pointerleave', leaveCard)
 
     return () => {
@@ -123,8 +105,6 @@ export function HomepageMotion() {
       window.removeEventListener('resize', updateScroll)
       reduced.removeEventListener('change', onPreferenceChange)
       root.removeEventListener('pointermove', moveCard)
-      menu?.removeEventListener('click', closeOnLink)
-      menu?.removeEventListener('keydown', closeOnEscape)
       for (const card of cards) card.removeEventListener('pointerleave', leaveCard)
     }
   }, [])

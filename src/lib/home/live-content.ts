@@ -95,6 +95,7 @@ const header = {
 const footer = {
   body: 'مساحة عربية للتعلّم والتطوّر الواعي؛ تجمع بين المعرفة الهادئة، الأدوات العملية، وتجارب واضحة الحدود تساعدك على اختيار خطوتك التالية.',
   facebookHref: 'https://www.facebook.com/hebaelsherifAcademy',
+  instagramHref: '', youtubeHref: '', linkedinHref: '', tiktokHref: '',
   platformHeading: 'اختاري تجربتك', platform: [link('ابدئي من هنا', '/start-here'), link('الدورات التدريبية', '/courses'), link('الكتب الرقمية', '/books'), link('ورش العمل', '/workshops'), link('الجلسات الفردية', '/booking'), link('البرامج والباقات', '/programs')],
   aboutHeading: 'اكتشفي المنصة', about: [link('عن هبة الشريف', '/about'), link('المقالات', '/articles'), link('مكتبة الموارد', '/resources'), link('تجارب موثقة', '/testimonials'), link('الظهور الإعلامي', '/press'), link('الأسئلة الشائعة', '/faq')],
   legalHeading: 'الثقة والخصوصية', legal: [link('سياسة الخصوصية', '/privacy'), link('الشروط والأحكام', '/terms'), link('الحجز والإلغاء والاسترداد', '/refund'), link('إخلاء المسؤولية', '/disclaimer'), link('تواصلي معنا', '/contact')],
@@ -103,7 +104,7 @@ const footer = {
 export type HomeSectionId = keyof typeof sections
 export type HomeImage = ReturnType<typeof media>
 export type LiveHomeContent = { schema: 1; sections: typeof sections; order: HomeSectionId[]; hidden: HomeSectionId[]; header: typeof header; footer: typeof footer }
-export const defaultLiveHome: LiveHomeContent = { schema: 1, sections, order: Object.keys(sections) as HomeSectionId[], hidden: [], header, footer }
+export const defaultLiveHome: LiveHomeContent = { schema: 1, sections, order: ['hero', 'pain', 'audience', 'tracks', 'steps', 'about', 'credentials', 'press', 'courses', 'practice', 'books', 'sessions', 'cta'], hidden: [], header, footer }
 
 export const homeSectionLabels: Record<HomeSectionId, string> = {
   hero: 'الواجهة الرئيسية', credentials: 'الاعتماد المهني', pain: 'هل تشعرين بهذا؟', audience: 'لمن هذه الرحلة؟', tracks: 'المسارات',

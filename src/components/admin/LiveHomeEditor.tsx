@@ -8,7 +8,7 @@ import { changeLiveHome } from '@/lib/actions/live-home'
 import type { readHomeEditor } from '@/lib/home/cloudflare'
 import { defaultLiveHome, homeSectionLabels, type HomeSectionId, type LiveHomeContent } from '@/lib/home/live-content'
 import { HOME_IMAGE_LIMIT, homeImageId } from '@/lib/home/image-reference'
-import { homeFieldLimit, HOME_LIMITS } from '@/lib/home/live-validation'
+import { homeFieldLimit, HOME_LIMITS, isChannelField } from '@/lib/home/live-validation'
 
 type EditorState = Awaited<ReturnType<typeof readHomeEditor>>
 type EditorObject = { [key: string]: string | Record<string, string>[] }
@@ -21,6 +21,7 @@ const fieldLabels: Record<string, string> = {
   label: 'عبارة الرابط', href: 'وجهة الرابط', primaryLabel: 'عبارة الزر الأول', primaryHref: 'وجهة الزر الأول',
   secondaryLabel: 'عبارة الزر الثاني', secondaryHref: 'وجهة الزر الثاني', image: 'الصورة', alt: 'وصف الصورة لقارئة الشاشة',
   focusX: 'موضع القص أفقيًا', focusY: 'موضع القص رأسيًا', facebookHref: 'رابط صفحة فيسبوك',
+  instagramHref: 'رابط إنستغرام', youtubeHref: 'رابط قناة يوتيوب', linkedinHref: 'رابط لينكدإن', tiktokHref: 'رابط تيك توك',
   workspace: 'عنوان مساحة التطبيق', idea: 'الفكرة', explanation: 'شرح الفكرة', example: 'مثال تطبيقي', thoughtLabel: 'سؤال التطبيق الأول',
   stepLabel: 'سؤال التطبيق الثاني', reviewHeading: 'عنوان المراجعة', platformHeading: 'عنوان روابط التجارب', platform: 'روابط التجارب',
   aboutHeading: 'عنوان روابط المنصة', about: 'روابط المنصة', legalHeading: 'عنوان روابط الخصوصية', legal: 'روابط الخصوصية',
@@ -31,6 +32,10 @@ const examples: Record<string, [string, string]> = {
   alt: ['صِفي ما في الصورة باختصار. اتركيها فارغة إذا كانت للزخرفة فقط.', 'مقعدان متقابلان قرب النافذة'],
   focusX: ['اختاري من صفر (اليسار) إلى ١٠٠ (اليمين).', '50 لمنتصف الصورة'],
   focusY: ['اختاري من صفر (أعلى) إلى ١٠٠ (أسفل).', '35 لإبقاء الجزء العلوي أوضح'],
+  instagramHref: ['أضيفي رابط حسابك الرسمي ليظهر في التذييل، أو اتركيه فارغًا.', 'https://www.instagram.com/your.account'],
+  youtubeHref: ['أضيفي رابط القناة ليظهر رمز يوتيوب، أو اتركيه فارغًا.', 'https://www.youtube.com/@yourchannel'],
+  linkedinHref: ['أضيفي رابط الملف المهني أو صفحة الأكاديمية، أو اتركيه فارغًا.', 'https://www.linkedin.com/in/your-profile'],
+  tiktokHref: ['أضيفي رابط الحساب الذي تريدين عرض فيديوهاته، أو اتركيه فارغًا.', 'https://www.tiktok.com/@youraccount'],
   facebookHref: ['اكتبي رابط الصفحة الرسمية على فيسبوك. اتركيه فارغًا لإخفاء الأيقونة.', 'رابط صفحة المنصة الذي يبدأ بـ https://www.facebook.com/'],
 }
 
@@ -42,7 +47,7 @@ function Field({ field, path, value, sample, set }: { field: string; path: strin
     : ['اكتبي الصياغة التي تريدين أن تظهر للزائرات.', sample])
   const props = {
     label, name: path, value, hint, example, maxLength: homeFieldLimit(field, path),
-    required: field !== 'alt' && field !== 'facebookHref',
+    required: field !== 'alt' && !isChannelField(field),
   }
   return longFields.has(field)
     ? <AdminTextarea {...props} rows={3} onChange={event => set(event.target.value)} />
@@ -63,7 +68,7 @@ function ordered<T>(values: T[], from: number, to: number): T[] {
 function Fields({ path, values, template, set }: { path: string; values: EditorObject; template: EditorObject; set: (value: EditorObject) => void }) {
   const change = (key: string, value: EditorObject[string]) => set({ ...values, [key]: value })
   return <div className="grid gap-4 md:grid-cols-2">
-    {Object.entries(template).map(([key, sample]) => typeof sample === 'string'
+    {Object.entries(template).filter(([key]) => key !== 'credentialLabel').map(([key, sample]) => typeof sample === 'string'
       ? <Field key={key} field={key} path={`${path}.${key}`} value={String(values[key])} sample={sample || 'اكتبي نصًا مختصرًا'} set={value => change(key, value)} />
       : <fieldset key={key} className="space-y-3 rounded-xl border border-line px-4 pb-4 md:col-span-2">
         <legend className="px-2 font-bold text-deep-teal">{fieldLabels[key]}</legend>

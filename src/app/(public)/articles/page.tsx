@@ -17,7 +17,7 @@ export default async function ArticlesPage() {
 
   return (
     <main>
-      <PageHero
+      <PageHero scene="about"
         eyebrow="المدونة"
         title="قراءات ترافق فنجان قهوتك"
         lead="اقرئي المقالات المنشورة عندما تتوفر، وعودي إلى المسارات الرئيسية في أي وقت."

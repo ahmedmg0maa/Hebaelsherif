@@ -10,7 +10,7 @@ export default function ContactPage() {
 
   return (
     <main>
-      <PageHero
+      <PageHero scene="audience"
         eyebrow="التواصل"
         title="نسمعك باهتمام"
         lead="اختاري غرض الرسالة بوضوح. تُحفظ في مركز المتابعة الآمن ولا نعد بزمن استجابة غير منشور."

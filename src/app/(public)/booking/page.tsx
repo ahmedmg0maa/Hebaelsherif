@@ -17,7 +17,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="overflow-hidden">
-      <PageHero compact
+      <PageHero scene="sessions" compact
         eyebrow="احجزي جلستك الخاصة"
         title="اختاري وقتًا هادئًا يناسب رحلتك"
         lead="ابدئي باختيار الجلسة، ثم الموعد المناسب. ستراجعين التفاصيل وشروط الدفع قبل إرسال طلبكِ."

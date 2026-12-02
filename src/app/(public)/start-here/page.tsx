@@ -19,7 +19,7 @@ export default async function StartHerePage() {
   const [content, assessment] = await Promise.all([getStartHereContent(), getPublishedGuidedAssessment()])
   return (
     <main>
-      <PageHero compact
+      <PageHero scene="steps" compact
         eyebrow={content.hero.eyebrow}
         title={content.hero.title}
         lead={content.hero.lead}

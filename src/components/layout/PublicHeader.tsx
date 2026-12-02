@@ -31,8 +31,8 @@ function UserIcon() {
 type HeaderLink = Pick<PublicNavigationItem, 'label' | 'href'>
 type PrimaryLink = { primaryLabel: string; primaryHref: string }
 
-export function PublicHeader({ flags = {}, items = [], primary, overlay = false }: {
-  flags?: Record<string, boolean>; items?: HeaderLink[]; primary?: PrimaryLink; overlay?: boolean
+export function PublicHeader({ flags = {}, items = [], primary }: {
+  flags?: Record<string, boolean>; items?: HeaderLink[]; primary?: PrimaryLink
 }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -72,7 +72,7 @@ export function PublicHeader({ flags = {}, items = [], primary, overlay = false 
   const booking = primary ?? { primaryHref: '/booking', primaryLabel: 'احجزي جلستك' }
 
   return (
-    <header className={cn('public-header sticky top-0 z-50 border-b border-line/80 bg-surface-raised/94 text-ink shadow-[0_10px_30px_rgb(38_56_61_/_0.055)] backdrop-blur-xl dark:border-on-dark/10 dark:bg-[#0B2B35]/94 dark:text-on-dark', overlay && 'home-header')}>
+    <header className="public-header sticky top-0 z-50">
       <div className="mx-auto grid min-h-[72px] max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:px-6 xl:min-h-[80px] xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-8">
         <Link prefetch={false} href="/" className="flex min-w-0 items-center gap-3 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-deep-teal" aria-label="هبة الشريف — الصفحة الرئيسية">
           <BrandLogo className="size-11 shrink-0 sm:size-12" />
@@ -115,7 +115,7 @@ export function PublicHeader({ flags = {}, items = [], primary, overlay = false 
           </ul>
         </nav>
 
-        <div className="flex items-center justify-self-end">
+        <div className="public-header-actions flex items-center justify-self-end">
           <div className="hidden items-center gap-1.5 xl:flex">
             <ThemeToggle compact />
             <Link prefetch={false} href="/search" aria-label="البحث في الموقع" title="البحث" aria-current={pathname === '/search' ? 'page' : undefined} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface-raised text-deep-teal transition hover:-translate-y-0.5 hover:border-aqua hover:bg-aqua/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aqua dark:border-on-dark/16 dark:bg-on-dark/6 dark:text-on-dark dark:hover:text-aqua">

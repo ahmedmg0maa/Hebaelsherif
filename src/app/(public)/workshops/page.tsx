@@ -26,7 +26,7 @@ export default async function WorkshopsPage() {
 
   return (
     <main>
-      <PageHero
+      <PageHero scene="courses"
         eyebrow="ورش العمل المباشرة"
         title="مساحة للتعلّم والمشاركة"
         lead="تابعي الورش المنشورة، مواعيدها، وتفاصيل التسجيل من مكان واحد."

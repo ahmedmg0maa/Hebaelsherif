@@ -22,7 +22,7 @@ export default async function ServicesPage() {
 
   return (
     <main>
-      <PageHero
+      <PageHero scene="sessions"
         eyebrow="خدماتنا"
         title="مسارات مختلفة، وجهة واحدة"
         lead="قارني الجلسات والدورات والقراءات، واختاري الشكل الذي يناسب سؤالكِ ووقتكِ."

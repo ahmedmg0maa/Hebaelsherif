@@ -1,3 +1,7 @@
+# Public navigation, biography and channels (2026-12-02)
+
+The shared petroleum masthead, route-specific catalog photography, editorial biography, credentials after the biography in the stock layout, and accessible footer channel links are prepared for release. The existing homepage editor supports optional Facebook, Instagram, YouTube, LinkedIn and TikTok profile links. No database migration is required.
+
 # Mobile video seeking (2026-12-02)
 
 The isolated [mobile Workerd acceptance](https://github.com/ahmedmg0maa/Hebaelsherif/actions/runs/46931110287) passed for H.264 MP4 and MOV on Chrome using Pixel 7 and Galaxy Tab S9 touch profiles. The owner uploaded, previewed and published the sample course. Entitled customer sessions played both videos and resumed from the requested time. Random-access requests returned the requested bytes. Guests and signed-in nonmembers were refused, and a new range request was refused after deleting the enrollment while the admission was still active. The last lesson was visible and tappable above the fixed dashboard navigation on the tablet.

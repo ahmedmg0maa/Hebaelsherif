@@ -19,13 +19,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function safeDestination(value: string, facebook: boolean) {
-  if (facebook) {
+const platformHosts: Record<string, string> = {
+  facebookHref: 'facebook.com', instagramHref: 'instagram.com', youtubeHref: 'youtube.com',
+  linkedinHref: 'linkedin.com', tiktokHref: 'tiktok.com',
+}
+
+export function isChannelField(key: string) {
+  return Object.hasOwn(platformHosts, key)
+}
+
+function safeDestination(value: string, key: string) {
+  if (isChannelField(key)) {
     if (value === '') return true
     try {
       const parsed = new URL(value)
       return parsed.protocol === 'https:' && !parsed.username && !parsed.password && !parsed.port &&
-        ['facebook.com', 'www.facebook.com'].includes(parsed.hostname) && parsed.pathname !== '/'
+        [platformHosts[key], 'www.' + platformHosts[key]].includes(parsed.hostname) && parsed.pathname !== '/'
     } catch { return false }
   }
   if (value.startsWith('#')) return anchors.has(value.slice(1))
@@ -47,10 +56,11 @@ function readField(input: unknown, template: unknown, path: string): unknown {
     return Object.fromEntries(Object.entries(template).map(([key, value]) => [key, readField(input[key], value, `${path}.${key}`)]))
   }
   const key = path.split('.').at(-1) ?? ''
+  if (input === undefined && path.startsWith('footer.') && isChannelField(key) && template === '') return ''
   if (typeof input !== 'string' || input.length > homeFieldLimit(key, path) || /[<>\u0000-\u0008\u000b-\u001f\u007f]/u.test(input)) throw new Error(path)
   const value = input.trim()
-  if (!value && !['alt', 'facebookHref'].includes(key)) throw new Error(path)
-  if ((key === 'href' || key.endsWith('Href')) && !safeDestination(value, key === 'facebookHref')) throw new Error(path)
+  if (!value && key !== 'alt' && !isChannelField(key)) throw new Error(path)
+  if ((key === 'href' || key.endsWith('Href')) && !safeDestination(value, key)) throw new Error(path)
   if (key === 'image' && !Object.hasOwn(homePhotos, value) && !homeImageId(value) && !/^\/(?:images|brand)\/(?:[a-z\d_-]+\/)*[a-z\d_-]+\.(?:avif|webp|png|jpe?g)$/i.test(value)) throw new Error(path)
   if ((key === 'focusX' || key === 'focusY') && !/^(?:100|[1-9]?\d)$/.test(value)) throw new Error(path)
   return value
@@ -68,7 +78,10 @@ export function parseLiveHome(raw: string): { ok: true; content: LiveHomeContent
     const sections = readField(input.sections, defaultLiveHome.sections, 'sections') as LiveHomeContent['sections']
     const header = readField(input.header, defaultLiveHome.header, 'header') as LiveHomeContent['header']
     const footer = readField(input.footer, defaultLiveHome.footer, 'footer') as LiveHomeContent['footer']
-    return { ok: true, content: { schema: 1, sections, order, hidden, header, footer } }
+    // Only upgrade the exact original stock layout on documents predating channel editing.
+    const legacyStockOrder = isRecord(input.footer) && !Object.hasOwn(input.footer, 'instagramHref') &&
+      order.join(',') === Object.keys(defaultLiveHome.sections).join(',')
+    return { ok: true, content: { schema: 1, sections, order: legacyStockOrder ? [...defaultLiveHome.order] : order, hidden, header, footer } }
   } catch (error) {
     return { ok: false, field: error instanceof SyntaxError ? 'schema' : (error as Error).message }
   }

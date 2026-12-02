@@ -18,7 +18,7 @@ export default async function BooksPage() {
 
   return (
     <main>
-      <PageHero
+      <PageHero scene="books"
         eyebrow="الكتب الرقمية"
         title="كتب تُقرأ بالقلم، لا بالعين فقط"
         lead="اختاري قراءة على إيقاعكِ. تعرفي على موضوع كل كتاب ومحتواه وطريقة الوصول إليه قبل الشراء."

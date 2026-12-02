@@ -28,7 +28,7 @@ export default async function CoursesPage() {
 
   return (
     <main>
-      <PageHero
+      <PageHero scene="courses"
         eyebrow="الدورات التدريبية"
         title="برامج تمشي معك خطوة بخطوة"
         lead="قارني موضوعات الدورات ومناهجها وطريقة تقديمها، واختاري ما يناسب وقتكِ وهدفكِ."

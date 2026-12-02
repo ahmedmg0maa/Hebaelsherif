@@ -20,5 +20,5 @@ export function ReadingProgress() {
     observer?.observe(document.body)
     return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', update); observer?.disconnect(); cancelAnimationFrame(frame) }
   }, [path])
-  return <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5"><span ref={bar} className="block h-full origin-right scale-x-0 bg-burgundy dark:bg-antique-gold" /></span>
+  return <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5"><span ref={bar} className="public-reading-progress block h-full origin-right scale-x-0 bg-antique-gold" /></span>
 }

@@ -93,13 +93,14 @@ test('motion is automatic without a page control and the top button is touch siz
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
 
-test('the solid header and progress line follow scrolling', async ({ page }) => {
+test('the shared masthead stays visible and reading progress follows scrolling', async ({ page }) => {
   await visit(page, '/')
-  const header = page.locator('.home-header')
-  await expect(header).not.toHaveAttribute('data-solid')
+  const header = page.locator('.public-header')
+  const fraction = () => page.locator('.public-reading-progress').evaluate(node => new DOMMatrixReadOnly(getComputedStyle(node).transform).a)
+  await expect.poll(fraction).toBe(0)
   await page.locator('#cta-title').scrollIntoViewIfNeeded()
-  await expect(header).toHaveAttribute('data-solid', '')
-  await expect.poll(() => header.evaluate(node => Number((node as HTMLElement).style.getPropertyValue('--home-scroll')))).toBeGreaterThan(0)
+  await expect(header).toBeInViewport()
+  await expect.poll(fraction).toBeGreaterThan(0)
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-  await expect(header).not.toHaveAttribute('data-solid')
+  await expect.poll(fraction).toBe(0)
 })

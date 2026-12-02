@@ -21,7 +21,7 @@ export default async function TestimonialsPage({ searchParams }: { searchParams:
 
   return (
     <main>
-      <PageHero
+      <PageHero scene="audience"
         eyebrow="تجارب حقيقية"
         title="ما اختارت العميلات مشاركته"
         lead="لا تظهر هنا إلا تجربة مرتبطة بشراء فعلي، وافقت صاحبتها صراحةً على نشر نصها، ثم راجعتها الإدارة. عدم إظهار الاسم يعني أن صاحبته اختارت الخصوصية."

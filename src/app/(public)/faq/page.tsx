@@ -99,7 +99,7 @@ export default async function FAQPage() {
   const faqs = managedFaqs.length ? managedFaqs : getFaqs(paymentSettings)
   return (
     <main>
-      <PageHero compact
+      <PageHero scene="audience" compact
         eyebrow="الأسئلة الشائعة"
         title="كل ما تريدين معرفته"
         lead="جمعنا الأسئلة الأكثر تكرارًا وأجبنا عنها بوضوح — ولو بقي سؤال، راسلينا."
