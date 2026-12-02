@@ -1,3 +1,11 @@
+# Mobile video seeking (2026-12-02)
+
+The isolated [mobile Workerd acceptance](https://github.com/ahmedmg0maa/Hebaelsherif/actions/runs/46931110287) passed for H.264 MP4 and MOV on Chrome using Pixel 7 and Galaxy Tab S9 touch profiles. The owner uploaded, previewed and published the sample course. Entitled customer sessions played both videos and resumed from the requested time. Random-access requests returned the requested bytes. Guests and signed-in nonmembers were refused, and a new range request was refused after deleting the enrollment while the admission was still active. The last lesson was visible and tappable above the fixed dashboard navigation on the tablet.
+
+Windows Playwright WebKit with iPhone and iPad profiles played and sought both formats through the local Workerd transport probe. The probe reproduced the QuickTime MIME compatibility issue. This Windows media backend omits the browser cookie on its native media request, so it did not certify authenticated playback in Apple Safari. Physical Apple and Android devices were unavailable during the check.
+
+Cloudflare deployed `2018740` as Worker `da15e0c9-780e-4448-8f29-4315aeb182ae` at 19:07 Cairo. Both hosts served the clean build, returned the new public design and denied anonymous range access even with the optional playback hint. The prior public design Worker `717b2b06-4c4f-4f0e-8fae-adef181993c0` can be restored independently. No paid video service or production test data was used.
+
 # Unified public experience (2026-12-02)
 
 Cloudflare deployed `b4d1f7d` to the apex and www as Worker `717b2b06-4c4f-4f0e-8fae-adef181993c0`. Home and interior routes use the same responsive header, brand, navigation and footer. The published homepage document supplies the shared chrome, and visible legacy navigation entries remain reachable. The interior page hero and the Start Here quiz use the same petroleum, cream and gold visual language as the homepage. Published credentials render in a dedicated section and legacy placeholder entries are hidden. The footer uses existing verified routes for Facebook, contact, account and search.

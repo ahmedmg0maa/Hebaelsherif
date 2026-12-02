@@ -951,3 +951,7 @@ Send stored lesson video through the shared protected streaming transport. Each 
 
 Use one responsive public header and footer for the homepage and interior routes. Use the published homepage document for featured links and calls to action, and merge visible CMS navigation entries with it. Render the published credentials as an editorial section, and suppress the legacy placeholder rows by presentation. Interior public heroes reuse the same visual language and respect the visitor's reduced-motion setting.
 
+## 2026-12-02 — MOV compatibility and the mobile classroom
+
+When a browser does not accept QuickTime MIME but accepts MP4, request a compatible MIME for the same protected MOV bytes. The existing session and entitlement checks apply to the hint and every range. Preserve the normal QuickTime MIME otherwise. Reserve space above the fixed dashboard navigation across every viewport where it is displayed, including tablets.
+

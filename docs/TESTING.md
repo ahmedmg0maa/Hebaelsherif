@@ -6,7 +6,9 @@
 
 Deploy this slice only after the real Workerd run passes. Inspect the current lesson read policies and preserve their definitions before applying only `113_learning_public_outline_privacy.sql`. Promote the tested Worker and verify the live catalog, public outline, both hostnames and private-route denial. In a code rollback, keep the stricter lesson policy and safe view. The prior public reader can temporarily omit outlines until the forward-compatible reader is served again.
 
-The same Workerd workflow generates a valid EPUB 3 fixture, records a short VP8 WebM in Chrome, and uploads H.264 MP4 and MOV files from `tests/fixtures/learning`. Acceptance covers Admin upload and private review, publish visibility, an actual library download, browser video playback and byte-range delivery. Synthetic guest and authenticated non-entitled checks, direct Storage denial and entitlement revocation cover the protected files. The EPUB review is a private download of the saved file. The video revocation checks keep each current admission while removing the underlying enrollment in the disposable database.
+The Workerd script can run the full EPUB and video scenario or the focused mobile scenario. The full scenario generates a valid EPUB 3 fixture, records a short VP8 WebM in Chrome and uploads H.264 MP4 and MOV files from `tests/fixtures/learning`. It checks Admin review, publishing, an actual library download, playback, byte-range delivery, direct Storage denial and revocation. The EPUB review privately downloads the saved file.
+
+`HEBA_MOBILE_ACCEPTANCE=1` runs the scoped H.264 MP4 and MOV scenario in the Pixel 7 and Galaxy Tab S9 Chrome touch profiles. The test opens the lesson with a tap, resumes after a real seek and compares subsequent protected byte ranges. The last lesson must clear the navigation bar on tablet. The optional `HEBA_WEBKIT_ACCEPTANCE=1` adds WebKit emulation when the host has the browser and working media dependencies. Actual device certification requires Safari on iPhone or iPad and Chrome running on Android.
 
 ## Admin workflows — 2026-10-17
 
