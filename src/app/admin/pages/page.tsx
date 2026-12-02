@@ -9,6 +9,8 @@ import { CmsPageCreator, CmsPageEditor, CmsSectionEditor, NavigationEditor } fro
 import { PreviewButton } from '@/components/admin/PreviewButton'
 import { HomeSectionManager } from '@/components/admin/HomeSectionManager'
 import { getHomeCopy, getPublicMediaOptions } from '@/lib/data/cms'
+import Link from 'next/link'
+import { getHomeDatabase } from '@/lib/home/database'
 
 export const metadata: Metadata = { title: 'الصفحات — الإدارة' }
 
@@ -31,6 +33,7 @@ type Row = {
 type NavRow={id:string;menu:string;label:string;href:string;sort:number;is_visible:boolean}
 
 export default async function AdminPagesPage() {
+  const managedHome = Boolean(getHomeDatabase())
   const [pages, homeCopy, media, articles] = await Promise.all([
     adminList<Row>('pages', 'id, slug, title, seo_title, seo_description, is_published, status, publish_at, canonical_url, og_image_url, legal_review_status, legal_version, effective_at, page_sections(id,name,kind,sort,is_visible,content)', {
       orderBy: 'slug',
@@ -41,6 +44,7 @@ export default async function AdminPagesPage() {
     getHomeArticleOptions(),
   ])
   const navigation=await adminList<NavRow>('navigation_items','id,menu,label,href,sort,is_visible',{orderBy:'sort',ascending:true,limit:200})
+  const visiblePages = pages.filter(page => !managedHome || page.slug !== 'home')
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -52,14 +56,16 @@ export default async function AdminPagesPage() {
 
       <CmsPageCreator />
 
-      {pages.length === 0 ? (
+      {managedHome && <Card className="space-y-3"><h2 className="text-xl font-bold text-deep-teal">الرئيسية المعروضة للزائرات</h2><p className="text-sm text-text-soft">تحرير الأقسام والقوائم ومعاينة المسودة ونشرها من محرر الرئيسية.</p><Link href="/admin/pages/homepage" className="inline-flex min-h-11 items-center font-bold underline">فتح محرر الرئيسية</Link></Card>}
+
+      {visiblePages.length === 0 ? (
         <EmptyState
           title="لا صفحات CMS بعد"
           description="أضيفي صفحة من النموذج أعلاه ثم رتّبي أقسامها وراجعيها قبل النشر."
         />
       ) : (
         <div className="space-y-5">
-          {pages.map((p) => (
+          {visiblePages.map((p) => (
             <Card key={p.id} className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>

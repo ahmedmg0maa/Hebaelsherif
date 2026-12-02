@@ -1,3 +1,7 @@
+# Managed public homepage (2026-12-02)
+
+The public design and `/admin/pages/homepage` share a 13-section document on the optional `HOME_DB` binding. The initial editor values are the file-backed public design after the approved placeholder and footer cleanup. Homepage renders the published snapshot, and `/home-preview` authorizes and renders only the requested current draft. Draft saving, ordering, visibility, comparison, publication and restore use version-checked D1 writes with a durable audit. Existing site identity and permissions remain the authority. Other CMS records and customer entitlements keep their current systems. See the [homepage acceptance and release steps](HEBA_FEATURE_ROADMAP_AR.md#الرئيسية-المرتبطة-بالإدارة).
+
 # Cloudflare press publishing (2026-12-02)
 
 The local `roadmap-media-admin` branch now connects `/admin/press` to a dedicated D1 binding for media records. The archive and the optional spotlight on Home and About use the same published data. The local Workerd acceptance covers migration, upload and asset delivery, scheduled visibility, conflict detection, audit rows, and guest protection. Existing Admin identity remains the authority. Authenticated browser acceptance and a legacy inventory are still required before binding a remote database. See the [staged release and rollback](HEBA_FEATURE_ROADMAP_AR.md#تشغيل-الحضور-الإعلامي-والتراجع).

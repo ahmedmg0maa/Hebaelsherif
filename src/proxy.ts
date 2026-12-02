@@ -88,7 +88,7 @@ export default async function proxy(request: NextRequest) {
   // an unprotected preview. cPanel stores these values outside the repository.
   if (isStaging() && !stagingAccessAllowed(request)) return stagingChallenge(nonce)
 
-  let response = applyResponseHeaders(NextResponse.next({ request: { headers: requestHeaders } }), nonce, needsAuth || path.startsWith('/auth'))
+  let response = applyResponseHeaders(NextResponse.next({ request: { headers: requestHeaders } }), nonce, needsAuth || path.startsWith('/auth') || path === '/home-preview')
 
   // Public routes do not need a Supabase session refresh. Avoid spending a
   // shared-hosting request on a remote Auth lookup for every anonymous page.

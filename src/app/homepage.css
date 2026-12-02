@@ -43,7 +43,7 @@ html.dark .home-kicker { color: var(--color-aqua); }
 .home-header-inner { min-block-size: var(--home-header-height); display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
 .home-brand, .home-header-actions, .home-desktop-nav { display: flex; align-items: center; gap: .55rem; }
 .home-brand > span { font-family: var(--font-heading); font-size: clamp(1rem, 2vw, 1.55rem); font-weight: 700; white-space: nowrap; }
-.home-desktop-nav { gap: clamp(.65rem, 1.8vw, 1.7rem); }
+.home-desktop-nav { gap: clamp(.65rem, 1.8vw, 1.7rem); min-inline-size: 0; overflow-x: auto; }
 .home-desktop-nav a, .home-search { display: inline-flex; align-items: center; min-block-size: 2.75rem; white-space: nowrap; font-size: .94rem; font-weight: 600; }
 .home-desktop-nav a:hover, .home-search:hover { text-decoration: underline; text-underline-offset: .3em; }
 .home-menu { display: none; position: relative; }

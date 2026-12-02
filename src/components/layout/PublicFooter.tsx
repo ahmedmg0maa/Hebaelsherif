@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { BrandLogo } from './BrandLogo'
 import type { PublicNavigationItem } from '@/lib/data/cms'
+import type { LiveHomeContent } from '@/lib/home/live-content'
 
 const columns = [
   {
@@ -37,8 +38,12 @@ const columns = [
   },
 ]
 
-export function PublicFooter({ items = [], facebookUrl }: { items?: PublicNavigationItem[]; facebookUrl?: string }) {
-  const dynamicColumns = items.length ? [
+export function PublicFooter({ items = [], facebookUrl, home }: { items?: PublicNavigationItem[]; facebookUrl?: string; home?: LiveHomeContent['footer'] }) {
+  const dynamicColumns = home ? [
+    { title: home.platformHeading, links: home.platform },
+    { title: home.aboutHeading, links: home.about },
+    { title: home.legalHeading, links: home.legal },
+  ] : items.length ? [
     { title: 'اختاري تجربتك', links: items.filter((item) => item.menu === 'footer_platform') },
     { title: 'اكتشفي المنصة', links: items.filter((item) => item.menu === 'footer_about') },
     { title: 'الثقة والخصوصية', links: items.filter((item) => item.menu === 'footer_legal') },
@@ -59,7 +64,7 @@ export function PublicFooter({ items = [], facebookUrl }: { items?: PublicNaviga
             </div>
           </div>
           <p className="mt-6 max-w-sm text-sm leading-[2] text-on-dark/68">
-            مساحة عربية للتعلّم والتطوّر الواعي؛ تجمع بين المعرفة الهادئة، الأدوات العملية، وتجارب واضحة الحدود تساعدك على اختيار خطوتك التالية.
+            {home?.body ?? 'مساحة عربية للتعلّم والتطوّر الواعي؛ تجمع بين المعرفة الهادئة، الأدوات العملية، وتجارب واضحة الحدود تساعدك على اختيار خطوتك التالية.'}
           </p>
           <div className="mt-6 flex flex-wrap gap-2 text-sm">
             {facebookUrl && (

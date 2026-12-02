@@ -104,6 +104,8 @@ Inspect `release/manifest.json`; the archive must not contain `.env`, `supabase/
 
 ## Browser and functional QA
 
+`node scripts/verify-managed-home-worker.mjs` runs against a built Vinext Worker with disposable local D1. It asserts draft isolation, denied anonymous preview, optimistic writes, ordering and a failed audit rolling back the state. `--owner` uses the existing Admin sign-in and opens Chrome for local password entry. It verifies persisted form changes after reload, the private preview, the comparison and publication into an independent anonymous context. Only the approved identity bindings are supplied in owner mode. The content database is discarded on exit.
+
 `node scripts/verify-press-cloudflare.mjs` tests an existing Vinext build against disposable local Workerd/D1 and Chromium. Install Playwright Chromium or set `HEBA_TEST_CHROMIUM` to a local Chrome executable. The test runs actual D1 migrations, validation, concurrent saves, audit, asset delivery, scheduling, archive filtering and navigation at 390, 768 and 1440 pixels. It exercises guest denial and needs no remote bindings or Admin credentials. The logged-in Admin browser workflow requires separate controlled acceptance.
 
 `pnpm test:e2e:cloudflare` first performs an isolated vinext build, then runs the same public desktop/mobile contract against local Wrangler with retries disabled. Interactive keyboard tests wait for a client-effect hydration marker rather than a fixed delay; this distinguishes rendered server HTML from an actually interactive Worker client.

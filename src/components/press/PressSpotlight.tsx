@@ -12,19 +12,19 @@ function uniqueOutlets(mentions: PressMention[]) {
   return [...outlets.values()]
 }
 
-export async function PressSpotlight({ surface }: { surface: 'home' | 'about' }) {
+export async function PressSpotlight({ surface, copy = { heading: 'حضور إعلامي', primaryLabel: 'كل الظهور الإعلامي', primaryHref: '/press' } }: { surface: 'home' | 'about'; copy?: { heading: string; primaryLabel: string; primaryHref: string } }) {
   const mentions = await listPressSpotlight(surface)
   if (!mentions.length) return null
   const main = mentions[0]
   const ids = 'press-spotlight-' + surface
 
   return (
-    <section aria-labelledby={ids} className="border-y border-line bg-surface-raised px-5 py-12 md:px-8 md:py-18">
+    <section id={surface === 'home' ? 'press' : undefined} aria-labelledby={ids} className="border-y border-line bg-surface-raised px-5 py-12 md:px-8 md:py-18">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 id={ids} className="text-3xl font-bold text-deep-teal md:text-4xl">حضور إعلامي</h2>
-          <Link prefetch={false} href="/press" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-burgundy underline underline-offset-4">
-            كل الظهور الإعلامي <span aria-hidden="true">←</span>
+          <h2 id={ids} className="text-3xl font-bold text-deep-teal md:text-4xl">{copy.heading}</h2>
+          <Link prefetch={false} href={copy.primaryHref} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-burgundy underline underline-offset-4">
+            {copy.primaryLabel} <span aria-hidden="true">←</span>
           </Link>
         </div>
         <ul aria-label="جهات الظهور المنشورة" className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

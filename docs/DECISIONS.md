@@ -931,3 +931,7 @@ The owner explicitly requested public, integrated operation and authorized initi
 
 Use an optional, dedicated `PRESS_DB` binding. The existing permission boundary is the authority for editing and private images. Read-time scheduling and a version-checked write with an atomic SQLite audit trigger avoid a background job and prevent lost updates. Licensed cover and logo thumbnails are limited to 200 KiB each and saved with their records, so access ends when the record is archived. Preserve the existing press system until legacy records and media are accounted for and a controlled authenticated check passes. The initial binding, migration and fixture for acceptance are local.
 
+## 2026-12-02 — One publishing document for the redesigned homepage
+
+Preserve the current design and mobile image sources. Store a single bounded, versioned document for the homepage in a separate `HOME_DB` binding. Initialize the editor from the actual file-backed design and keep existing CMS Home records intact. The public server selects only published content, while editor and private preview retain central permissions. Preview is session-bound and version-specific. Saves and publication change the same version, so a stale tab cannot overwrite newer work or publish it implicitly. A D1 trigger records the resulting snapshot within the write. Restoration returns a previous snapshot to draft and explicitly requires a newer publish action to reach visitors.
+
