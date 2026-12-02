@@ -293,7 +293,7 @@ export function BookingWizard({ experience, initialServiceId }: { experience: Bo
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-deep-teal text-2xl text-on-dark">✓</span>
         <h2 className="mt-5 text-3xl font-bold text-deep-teal">{isPreview ? 'اكتملت محاكاة الحجز بنجاح' : closed ? 'استعدنا نتيجة حجزك السابق' : confirmed ? 'حجزك مؤكد' : 'وصل طلب حجزك بنجاح'}</h2>
         <p className="mt-3 leading-relaxed text-text-soft">{isPreview ? 'لم يُنشأ حجز أو طلب أو دفع، ولم تُرفع الصورة المختارة إلى أي خادم. هذه هي تجربة واجهة المسار فقط.' : closed ? 'تغيّرت حالة الحجز منذ إرسال المحاولة. راجعي التفاصيل داخل حسابك قبل أي دفع جديد.' : confirmed && !packageComplete ? 'تم تأكيد الجلسة. يمكنك متابعة الموعد وتفاصيله داخل حسابك.' : packageComplete ? 'استُخدمت جلسة من رصيدك المستحق وثُبّت الطلب دون حاجة إلى إثبات دفع.' : service.paymentMode === 'request' ? 'طلب الموعد قيد المراجعة وليس تأكيدًا أو إثبات دفع. ننسق التفاصيل والدفع قبل تأكيد اللقاء؛ يُلغى طلب الموعد بعد 24 ساعة إن لم يُراجع. تابعي حالته من حسابك.' : 'وصل إثبات الدفع للمراجعة. تابعي حالة الحجز من حسابك حتى تأكيده.'}</p>
-        <Button href={isPreview ? '/booking' : '/dashboard/bookings'} className="mt-6">{isPreview ? 'تجربة الحجز مرة أخرى' : 'متابعة حجوزاتي'}</Button>
+        <Button href={isPreview ? '/booking' : '/dashboard/bookings'} documentNavigation className="mt-6">{isPreview ? 'تجربة الحجز مرة أخرى' : 'متابعة حجوزاتي'}</Button>
       </div>
     )
   }

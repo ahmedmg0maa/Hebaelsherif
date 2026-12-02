@@ -339,7 +339,7 @@ export function CheckoutClient({ product, settings }: { product: CheckoutProduct
               : order?.status === 'awaiting_review' ? 'طلبك الآن قيد المراجعة. سنفعّل وصولك ونرسل لك إشعارًا فور اعتماد الإيصال.' : 'لم يعد الطلب في انتظار الدفع. راجعي حالته وتفاصيله داخل حسابك قبل إجراء أي تحويل.'}
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Button href={order?.status === 'paid' ? product.type === 'course' ? `/dashboard/courses/${product.slug}/learn` : product.type === 'book' ? '/dashboard/books' : '/dashboard' : '/dashboard/payments'}>{order?.status === 'paid' ? product.type === 'course' ? 'ابدئي التعلّم' : product.type === 'book' ? 'افتحي الكتاب' : 'افتحي محتواك' : 'تابعي حالة الدفع'}</Button>
+            <Button documentNavigation href={order?.status === 'paid' ? product.type === 'course' ? `/dashboard/courses/${product.slug}/learn` : product.type === 'book' ? '/dashboard/books' : '/dashboard' : '/dashboard/payments'}>{order?.status === 'paid' ? product.type === 'course' ? 'ابدئي التعلّم' : product.type === 'book' ? 'افتحي الكتاب' : 'افتحي محتواك' : 'تابعي حالة الدفع'}</Button>
             <Button href="/dashboard" variant="secondary">
               لوحتي
             </Button>
