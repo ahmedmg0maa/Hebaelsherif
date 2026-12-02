@@ -1,3 +1,7 @@
+# Media and Admin roadmap (2026-12-02)
+
+The [phased roadmap](HEBA_FEATURE_ROADMAP_AR.md) maps the public reference journeys to Heba ElSherif's current routes, content editing, media archive and a staged Cloudflare data migration. The local `roadmap-media-admin` branch contains the requested footer cleanup. The site currently serves `a2a6d91`.
+
 # Homepage redesign in production (2026-11-26)
 
 Cloudflare serves the new file-backed homepage on the apex and www at `a2a6d91`. The 100% Worker version is `e9825f1f-7447-4212-9571-7e94b09a80c9`. Windows Worker build, dry-run and five live browser profiles passed. The mobile hero asset is 32,358 bytes and the on-domain mobile Lighthouse median is 82. See [release results and rollback](HOMEPAGE_PRODUCTION_2026-11-26_AR.md).
