@@ -1,3 +1,9 @@
+# MP4 and MOV acceptance (2026-12-02)
+
+The isolated [Workerd run](https://github.com/ahmedmg0maa/Hebaelsherif/actions/runs/46921948056) passed for H.264 video in both genuine MP4 and QuickTime MOV containers. The owner uploaded each original file to a separate lesson, played it in private preview, and published the course. The entitled customer played both videos in Chrome and received byte ranges matching the originals. The guest, the unrelated signed-in customer and direct Storage requests were denied. Revoking enrollment while each video admission was still active blocked the next range request. The earlier EPUB and WebM cases also passed.
+
+Only test code, synthetic media and documentation changed. No paid service was enabled. Both live hostnames still report the previously deployed `7f1eb6e` build.
+
 # EPUB and video acceptance on Cloudflare (2026-12-02)
 
 The isolated [EPUB and WebM acceptance](https://github.com/ahmedmg0maa/Hebaelsherif/actions/runs/46920339033) passed in Chrome on Workerd with real Auth, PostgREST and Storage and synthetic owner, entitled customer and unrelated customer accounts. The owner uploaded a valid EPUB 3 archive and a generated VP8 WebM. Private Admin review returned the original EPUB bytes and played the saved video. After publishing, the entitled customer downloaded the EPUB through the library and played the video in the classroom. A byte-range request matched the uploaded video. The guest and unrelated account were denied, direct protected Storage access was denied, and entitlement revocation blocked both files.
