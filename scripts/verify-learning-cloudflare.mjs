@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium, expect } from '@playwright/test'
+import { chromium, devices, expect, webkit } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 import { unstable_getMiniflareWorkerOptions } from 'wrangler'
 
@@ -95,8 +95,8 @@ function restoreExistingLearningGrants() {
     grant execute on function public.is_admin(uuid), public.has_permission(text,uuid), public.has_role(text,uuid) to anon;
   `)
 }
-async function loginCustomer(browser, base, account) {
-  const context = await appContext(browser, base)
+async function loginCustomer(browser, base, account, device) {
+  const context = await appContext(browser, base, device)
   const page = await context.newPage()
   await page.goto(new URL('/auth/login', base).href)
   await page.locator('[name=email]').fill(account.email)
@@ -106,8 +106,8 @@ async function loginCustomer(browser, base, account) {
   return { page, context }
 }
 
-async function appContext(browser, base) {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true,
+async function appContext(browser, base, device) {
+  const context = await browser.newContext({ ...device, ignoreHTTPSErrors: true,
     httpCredentials: { ...httpCredentials, send: 'always', origin: base.origin } })
   // Basic Auth guards the loopback test host only. The application still issues real session cookies.
   await context.route(`${base.origin}/**`, route => route.continue({
@@ -213,9 +213,62 @@ async function playVideo(video, base, expectedPath) {
   await video.evaluate(element => element.pause())
 }
 
+async function seekVideo(player) {
+  const target = await player.evaluate(async video => {
+    const targetTime = video.duration * 0.68
+    if (!Number.isFinite(targetTime) || targetTime <= 0.5) throw new Error('Video duration could not be read')
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Timed out waiting for seeked')), 8_000)
+      video.addEventListener('seeked', () => { clearTimeout(timer); resolve() }, { once: true })
+      video.currentTime = targetTime
+    })
+    if (Math.abs(video.currentTime - targetTime) > 0.08) throw new Error('Video did not reach the requested time')
+    await video.play()
+    return targetTime
+  })
+  await expect.poll(() => player.evaluate(video => !video.error && video.currentTime), { timeout: 8_000 }).toBeGreaterThan(target + 0.12)
+  await player.evaluate(video => video.pause())
+}
+
+async function checkMobileVideo(browser, base, course, video, profile) {
+  const device = devices[profile]
+  assert.ok(device, profile)
+  const customer = await account(`seek-${profile.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${video.format}`)
+  fixtureSql('Grant isolated mobile playback', `insert into public.course_enrollments(user_id,course_id) values (${fixtureId(customer.id)},${fixtureId(course.id)});`)
+  const member = await loginCustomer(browser, base, customer, device)
+  const visitor = await appContext(browser, base, device)
+  try {
+    await member.page.goto(new URL(`/dashboard/courses/${courseSlug}/learn`, base).href)
+    await member.page.getByRole('button', { name: new RegExp(video.title) }).tap()
+    const player = member.page.locator('video')
+    await player.scrollIntoViewIfNeeded()
+    await expect(player).toHaveAttribute('playsinline', '')
+    await playVideo(player, base, video.path)
+    await seekVideo(player)
+
+    const url = new URL(video.path, base).href
+    for (const [start, end] of [[0, 1], [4096, 4127]]) {
+      const response = await member.context.request.get(url, { headers: { Range: `bytes=${start}-${end}` }, maxRedirects: 0 })
+      assert.equal(response.status(), 206)
+      assert.equal(response.headers()['content-range'], `bytes ${start}-${end}/${video.bytes.length}`)
+      assert.deepEqual(await response.body(), video.bytes.subarray(start, end + 1))
+    }
+    const seekOptions = { headers: { Range: 'bytes=4096-4127' }, maxRedirects: 0 }
+    assert.ok([302, 307, 401, 403].includes((await visitor.request.get(url, seekOptions)).status()))
+    fixtureSql('Revoke access during the mobile admission',
+      `delete from public.course_enrollments where user_id=${fixtureId(customer.id)} and course_id=${fixtureId(course.id)};`)
+    assert.equal((await member.context.request.get(url, seekOptions)).status(), 403)
+    console.log(`PASS mobile: ${profile} ${video.format}, inline playback, seek, protected range and revocation.`)
+  } finally {
+    await member.context.close()
+    await visitor.close()
+  }
+}
+
 let phase = 'fixture accounts'
 let server
 let browser
+let safariEngine
 let admin
 const diagnostics = []
 const temp = mkdtempDisposableSync(join(tmpdir(), 'heba-learning-worker-'))
@@ -455,6 +508,16 @@ try {
   const outline = await ok(strangerApi.from('published_course_lessons').select('title,preview_text').eq('id', lesson.id).single(), 'Check public outline projection')
   assert.equal(outline.preview_text, null)
 
+  if (process.env.HEBA_MOBILE_ACCEPTANCE === '1') {
+    safariEngine = await webkit.launch()
+    for (const [profile, engine] of [['Pixel 7', browser], ['Galaxy Tab S9', browser], ['iPhone 15', safariEngine], ['iPad (gen 11)', safariEngine]]) {
+      for (const video of videos.filter(item => item.format !== 'webm')) {
+        phase = `mobile playback and seeking on ${profile}, ${video.format}`
+        await checkMobileVideo(engine, base, course, video, profile)
+      }
+    }
+  }
+
   phase = 'unlisting continuity and entitlement revocation'
   await admin.goto(new URL('/admin/courses', base).href)
   await admin.getByRole('row').filter({ hasText: courseSlug }).getByRole('button', { name: 'إخفاء', exact: true }).click()
@@ -482,6 +545,7 @@ try {
   console.error(`FAILED during ${phase}: ${message}`)
   process.exitCode = 1
 } finally {
+  await safariEngine?.close()
   await browser?.close()
   await server?.dispose()
   temp.remove()
