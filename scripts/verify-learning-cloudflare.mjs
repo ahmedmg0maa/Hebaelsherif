@@ -167,22 +167,20 @@ try {
   const owner = await account('owner')
   const learner = await account('member')
   const outsider = await account('visitor')
-  const assetId = fixtureSql('Bootstrap the isolated owner and cover', `begin;
-    insert into public.admin_roles(user_id,role) values (${fixtureId(owner.id)},'owner');
-    insert into public.owner_password_access(user_id,enabled) values (${fixtureId(owner.id)},true);
+  const assetId = fixtureSql('Create the preapproved disposable cover', `
     insert into public.media_assets(bucket,path,kind,visibility,title,rights_status,rights_reference,processing_status)
-      values ('public-media','acceptance/cover.png','image','public','غلاف الاختبار','owned','fixture asset','original') returning id;
-    commit;`)
+      values ('public-media','acceptance/cover.png','image','public','غلاف الاختبار','owned','fixture asset','original') returning id;`)
 
   phase = 'provider readiness and permissions'
   const probeKey = 'a8'.repeat(32)
   assert.equal(await ok(service.rpc('consume_admin_account_attempt', { p_key: probeKey }), 'Direct service PostgREST account guard'), true)
   const probe = await ok(service.rpc('consume_admin_login_throttle', { p_key: probeKey, p_outcome: 'attempt' }), 'Direct service PostgREST request guard')
   assert.equal(probe?.[0]?.allowed, true)
+  assert.equal(await ok(service.rpc('enroll_password_owner', { p_user: owner.id }), 'Enroll the isolated owner through the project RPC'), true)
   const directAuth = createClient(api.href, publicKey, options)
   const directSession = await ok(directAuth.auth.signInWithPassword({ email: owner.email, password }), 'Direct password provider authentication')
   assert.equal(directSession.user.id, owner.id)
-  assert.equal(await ok(directAuth.rpc('owner_password_assured', { uid: owner.id }), 'Direct owner assurance guard'), true)
+  assert.equal(await ok(directAuth.rpc('owner_password_assured', { uid: owner.id }), 'Direct owner assurance guard before the application session'), false)
   await ok(directAuth.auth.signOut(), 'End readiness Auth session')
 
   phase = 'start Cloudflare Workerd'
@@ -222,6 +220,8 @@ try {
   await admin.locator('[name=password]').fill(password)
   await admin.getByRole('button', { name: 'دخول لوحة الإدارة' }).click()
   await admin.waitForURL(current => current.pathname === '/admin/courses', { timeout: 30_000 })
+  assert.equal(fixtureSql('Read the bound owner application session', `select count(*) from public.admin_sessions
+    where user_id=${fixtureId(owner.id)} and password_verified_at is not null and auth_session_id is not null and revoked_at is null;`), '1')
   await openEditor(admin, base, 'courses', courseTitle, courseSlug)
   const course = await ok(service.from('courses').select('id,product_id').eq('slug', courseSlug).single(), 'Read stored course')
   setupCover(course.id, course.product_id, 'course', assetId)
