@@ -223,6 +223,9 @@ try {
   })
   admin.on('requestfailed', request => diagnostics.push(`${request.method()} ${new URL(request.url()).origin} ${request.failure()?.errorText}`))
   admin.on('pageerror', error => diagnostics.push(`${error.name}: ${error.message}`))
+  admin.on('console', entry => {
+    if (entry.type() === 'error' && !entry.text().startsWith('Failed to load resource')) diagnostics.push(`Console: ${entry.text().slice(0, 350)}`)
+  })
   phase = 'owner browser sign-in and course creation'
   await admin.goto(new URL('/auth/admin?redirect=%2Fadmin%2Fcourses', base).href)
   await admin.locator('[name=password]').fill(password)
@@ -245,12 +248,17 @@ try {
   await installLesson(admin, publicLesson, freeText, true)
   const lessonRow = await installLesson(admin, memberLesson, memberText, false)
   await uploadFile(lessonRow.locator('form').filter({ has: admin.getByText('إضافة مورد للدرس', { exact: true }) }), 'ملف الدرس التجريبي')
-  await admin.reload()
+  const lesson = await ok(service.from('course_lessons').select('id,lesson_resources(id,title,kind,archived_at)').eq('title', memberLesson).single(), 'Read persisted lesson and resource relationship after upload')
+  assert.equal(lesson.lesson_resources.length, 1)
+  const resource = lesson.lesson_resources[0]
+  assert.equal(resource.title, 'ملف الدرس التجريبي')
+  console.log('PASS course: draft, lesson edits and the Storage upload persist in PostgREST.')
+  phase = 'refresh the curriculum and preview the uploaded PDF'
+  await admin.goto(new URL(`/admin/courses/${course.id}/curriculum?review=1`, base).href)
+  await expect(admin.getByRole('heading', { name: `منهج: ${courseTitle}` })).toBeVisible({ timeout: 10_000 })
   const resourceRow = admin.getByRole('region', { name: 'موارد الدرس الحالية' }).filter({ hasText: 'ملف الدرس التجريبي' })
   const resourceReview = await resourceRow.getByRole('link', { name: 'تنزيل للمراجعة' }).getAttribute('href')
   await checkFile(ownerContext, base, resourceReview)
-  const lesson = await ok(service.from('course_lessons').select('id').eq('title', memberLesson).single(), 'Read private lesson')
-  const resource = await ok(service.from('lesson_resources').select('id').eq('lesson_id', lesson.id).single(), 'Read bound resource')
   const resourcePath = `/dashboard/courses/resources/${resource.id}/download`
 
   phase = 'book creation, protected upload and private review'
