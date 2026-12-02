@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: 'برامج تعليمية منشورة مع تفاصيل المسار وطريقة الوصول.',
 }
 
-export const revalidate = 300
+export const dynamic = 'force-dynamic'
 
 export default async function CoursesPage() {
   const [courses, books, workshops, services, home] = await Promise.all([

@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return book ? { title: book.title, description: book.description } : { title: 'كتاب غير موجود' }
 }
 
-export const revalidate = 300
+export const dynamic = 'force-dynamic'
 
 export default async function BookDetailPage({ params }: Props) {
   const book = await getBook((await params).slug)

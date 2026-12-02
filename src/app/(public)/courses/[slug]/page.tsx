@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : { title: 'دورة غير موجودة' }
 }
 
-export const revalidate = 300
+export const dynamic = 'force-dynamic'
 
 function fmtSeconds(s: number) {
   const m = Math.round(s / 60)

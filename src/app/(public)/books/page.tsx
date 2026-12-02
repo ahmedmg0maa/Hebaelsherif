@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: 'إصدارات رقمية منشورة مع تفاصيل واضحة للوصول والمحتوى.',
 }
 
-export const revalidate = 300
+export const dynamic = 'force-dynamic'
 
 export default async function BooksPage() {
   const books = await listBooks()

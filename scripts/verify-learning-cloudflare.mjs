@@ -296,6 +296,15 @@ try {
     await row.getByRole('button', { name: 'نشر', exact: true }).click()
     await expect(row.getByRole('button', { name: 'إخفاء', exact: true })).toBeVisible({ timeout: 30_000 })
   }
+  const guestApi = createClient(api.href, publicKey, options)
+  for (const [table, slug] of [['courses', courseSlug], ['books', bookSlug]]) {
+    const published = await ok(guestApi.from(table).select('is_published, products!inner(is_published,archived_at)')
+      .eq('slug', slug).eq('is_published', true).eq('products.is_published', true).is('products.archived_at', null)
+      .single(), `Guest PostgREST publication for ${table}`)
+    assert.equal(published.is_published, true)
+  }
+  console.log('PASS owner publication: both saved titles are visible in ordinary guest PostgREST.')
+  phase = 'publish to the ordinary guest browser'
   await visitorPage.goto(new URL(`/courses/${courseSlug}`, base).href)
   await expect(visitorPage.getByRole('heading', { name: courseTitle })).toBeVisible()
   await expect(visitorPage.getByText(freeText, { exact: true })).toBeVisible()
