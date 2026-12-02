@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn'
 import { Button } from '@/components/ui/Button'
 import type { LearnData, LearnLesson } from '@/lib/data/learn'
 import { getLessonVideoUrl, getResourceUrl, markLessonComplete, saveNote, deleteNote } from '@/lib/actions/learn'
+import { lessonPlaybackUrl } from '@/lib/delivery/video-playback.mjs'
 
 function fmtMin(s: number) {
   return `${Math.max(1, Math.round(s / 60)).toLocaleString('ar-EG')} د`
@@ -84,7 +85,11 @@ export function LearnClient({ data }: { data: LearnData }) {
       }
       const res = await getLessonVideoUrl(lesson.id)
       if (!mounted.current) return
-      if (res.ok) { setVideoUrl(res.data.url); setVideoKind(res.data.kind ?? 'file') }
+      if (res.ok) {
+        const probe = document.createElement('video')
+        setVideoUrl(lessonPlaybackUrl(res.data.url, res.data.format, mime => probe.canPlayType(mime)))
+        setVideoKind(res.data.kind)
+      }
       else setVideoMsg(res.error)
     } catch {
       if (mounted.current) setVideoMsg('تعذر الاتصال بالفيديو. حاولي فتح الدرس مرة أخرى.')

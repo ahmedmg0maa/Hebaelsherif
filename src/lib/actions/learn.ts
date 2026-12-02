@@ -6,6 +6,7 @@ import { cookies } from 'next/headers'
 import { getServerClient, getServiceClient, hasSupabaseServerSecret } from '@/lib/supabase/server'
 import { hasSupabasePublicConfig } from '@/lib/supabase/public-key'
 import { sha256 } from '@/lib/delivery/security'
+import { extensionOf } from '@/lib/delivery/file-validation.mjs'
 
 type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string }
 
@@ -45,7 +46,7 @@ async function checkLessonAccess(lessonId: string) {
   return { user, courseId, videoPath: lesson.video_path as string | null }
 }
 
-export async function getLessonVideoUrl(lessonId: string): Promise<ActionResult<{ url: string; kind?: 'stream' | 'file' }>> {
+export async function getLessonVideoUrl(lessonId: string): Promise<ActionResult<{ url: string; kind: 'stream' | 'file'; format?: string }>> {
   if (!hasEnv()) return { ok: false, error: NO_ENV }
   const access = await checkLessonAccess(lessonId)
   if (!access) return { ok: false, error: NOT_ALLOWED }
@@ -85,7 +86,10 @@ export async function getLessonVideoUrl(lessonId: string): Promise<ActionResult<
     path: '/dashboard/courses/lessons',
     maxAge: 60 * 60 * 4,
   })
-  return { ok: true, data: { url: `/dashboard/courses/lessons/${lessonId}/video`, kind: streamUid(access.videoPath) ? 'stream' : 'file' } }
+  const url = `/dashboard/courses/lessons/${lessonId}/video`
+  return streamUid(access.videoPath)
+    ? { ok: true, data: { url, kind: 'stream' } }
+    : { ok: true, data: { url, kind: 'file', format: extensionOf(access.videoPath) } }
 }
 
 export async function getResourceUrl(resourceId: string): Promise<ActionResult<{ url: string }>> {

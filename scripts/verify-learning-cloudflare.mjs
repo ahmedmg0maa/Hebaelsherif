@@ -205,12 +205,16 @@ async function createTestVideo(context) {
   } finally { await page.close() }
 }
 
-async function playVideo(video, base, expectedPath) {
+async function playVideo(video, base, expectedPath, format) {
   await expect(video).toBeVisible()
-  assert.equal(new URL(await video.getAttribute('src'), base).href, new URL(expectedPath, base).href)
+  const fallback = format === 'mov' && await video.evaluate(element =>
+    !element.canPlayType('video/quicktime') && Boolean(element.canPlayType('video/mp4')))
+  const expected = new URL(fallback ? `${expectedPath}?playback=mp4` : expectedPath, base)
+  await expect(video).toHaveAttribute('src', expected.pathname + expected.search)
   await video.evaluate(element => { element.muted = true; return element.play() })
   await expect.poll(() => video.evaluate(element => !element.error && element.currentTime > 0.2), { timeout: 12_000 }).toBe(true)
   await video.evaluate(element => element.pause())
+  return expected.href
 }
 
 async function seekVideo(player) {
@@ -243,13 +247,13 @@ async function checkMobileVideo(browser, base, course, video, profile) {
     const player = member.page.locator('video')
     await player.scrollIntoViewIfNeeded()
     await expect(player).toHaveAttribute('playsinline', '')
-    await playVideo(player, base, video.path)
+    const url = await playVideo(player, base, video.path, video.format)
     await seekVideo(player)
 
-    const url = new URL(video.path, base).href
     for (const [start, end] of [[0, 1], [4096, 4127]]) {
       const response = await member.context.request.get(url, { headers: { Range: `bytes=${start}-${end}` }, maxRedirects: 0 })
       assert.equal(response.status(), 206)
+      assert.equal(response.headers()['content-type'], new URL(url).searchParams.has('playback') ? 'video/mp4' : video.mimeType)
       assert.equal(response.headers()['content-range'], `bytes ${start}-${end}/${video.bytes.length}`)
       assert.deepEqual(await response.body(), video.bytes.subarray(start, end + 1))
     }
@@ -379,7 +383,7 @@ try {
     await row.getByRole('button', { name: 'معاينة الفيديو المحفوظ' }).click()
     const review = `/admin/delivery/preview/lesson-video/${stored.id}/${stored.id}`
     const path = `/dashboard/courses/lessons/${stored.id}/video`
-    await playVideo(row.locator('video'), base, review)
+    await playVideo(row.locator('video'), base, review, format)
     videos.push({ format, title, mimeType, bytes, path, review, storagePath: stored.video_path })
     console.log(`PASS owner: saved ${format} decodes and plays in private preview.`)
   }
@@ -465,7 +469,7 @@ try {
     phase = `entitled playback and guest denial for ${video.format}`
     await member.page.getByRole('button', { name: new RegExp(video.title) }).click()
     await expect(member.page.getByText(memberText, { exact: true })).toBeVisible()
-    await playVideo(member.page.locator('video'), base, video.path)
+    await playVideo(member.page.locator('video'), base, video.path, video.format)
     const url = new URL(video.path, base).href
     const partial = await member.context.request.get(url, { headers: { Range: 'bytes=0-31' }, maxRedirects: 0 })
     assert.equal(partial.status(), 206)
@@ -474,6 +478,12 @@ try {
     assert.match(partial.headers()['cache-control'], /no-store/)
     assert.equal(partial.headers().location, undefined)
     assert.deepEqual(await partial.body(), video.bytes.subarray(0, 32))
+    if (video.format === 'mov') {
+      const alternate = await member.context.request.get(`${url}?playback=mp4`, { headers: { Range: 'bytes=0-1' }, maxRedirects: 0 })
+      assert.equal(alternate.status(), 206)
+      assert.equal(alternate.headers()['content-type'], 'video/mp4')
+      assert.deepEqual(await alternate.body(), video.bytes.subarray(0, 2))
+    }
     for (const deniedContext of [stranger.context, publicContext]) {
       const denied = await deniedContext.request.get(url, { headers: { Range: 'bytes=0-31' }, maxRedirects: 0 })
       assert.ok([302, 307, 401, 403].includes(denied.status()))

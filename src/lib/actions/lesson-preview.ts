@@ -3,6 +3,7 @@ import {requirePermission} from '@/lib/auth/permissions'
 import {getServiceClient} from '@/lib/supabase/server'
 import {revalidatePath} from 'next/cache'
 import {isUuid} from '@/lib/delivery/security'
+import {extensionOf} from '@/lib/delivery/file-validation.mjs'
 export async function saveLessonText(lessonId:string,courseId:string,form:FormData){
  const actor=await requirePermission('learning.manage'),text=String(form.get('description')??'')
  if(!actor)return {ok:false as const,error:'لا تملكين صلاحية تعديل الدروس.'}
@@ -18,5 +19,5 @@ export async function previewLessonVideo(id:string){
  const db=getServiceClient(),{data:lesson,error}=await db.from('course_lessons').select('video_path').eq('id',id).maybeSingle()
  if(error||!lesson?.video_path)return {ok:false as const,error:'لا يوجد فيديو محفوظ لهذا الدرس.'}
  if(lesson.video_path.startsWith('stream:'))return {ok:false as const,error:'معاينة Stream غير متاحة في الوضع المجاني.'}
- return {ok:true as const,url:`/admin/delivery/preview/lesson-video/${id}/${id}`}
+ return {ok:true as const,url:`/admin/delivery/preview/lesson-video/${id}/${id}`,format:extensionOf(lesson.video_path)}
 }
