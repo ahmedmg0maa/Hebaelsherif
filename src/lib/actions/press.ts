@@ -5,6 +5,8 @@ import { requirePermission } from '@/lib/auth/permissions'
 import { getServiceClient, hasSupabaseServerSecret } from '@/lib/supabase/server'
 import { hasSupabasePublicConfig } from '@/lib/supabase/public-key'
 import { normalizePressInput } from '@/lib/press/governance'
+import { getPressDatabase } from '@/lib/press/database'
+import { saveCloudflarePress } from '@/lib/press/cloudflare'
 
 type Result = { ok: true; id?: string } | { ok: false; error: string }
 
@@ -13,9 +15,17 @@ function configured() {
 }
 
 export async function savePressMention(formData: FormData): Promise<Result> {
-  if (!configured()) return { ok: false, error: 'إدارة الظهور الإعلامي غير مهيّأة في هذه البيئة.' }
+  const database = getPressDatabase()
+  if (!database && !configured()) return { ok: false, error: 'إدارة الظهور الإعلامي غير مهيّأة في هذه البيئة.' }
   const admin = await requirePermission('press.manage')
   if (!admin?.userId) return { ok: false, error: 'لا تملكين صلاحية إدارة الظهور الإعلامي.' }
+  if (database) {
+    const result = await saveCloudflarePress(database, admin.userId, formData)
+    if (result.ok) {
+      for (const path of ['/admin/press', '/press', '/about', '/']) revalidatePath(path)
+    }
+    return result
+  }
   const normalized = normalizePressInput(formData)
   if (!normalized.ok) return { ok: false, error: normalized.error }
   const value = normalized.value
@@ -45,6 +55,7 @@ export async function savePressMention(formData: FormData): Promise<Result> {
 }
 
 export async function deletePressMention(id: string): Promise<Result> {
+  if (getPressDatabase()) return { ok: false, error: 'غيّري حالة السجل إلى مؤرشف من المحرر.' }
   if (!configured()) return { ok: false, error: 'إدارة الظهور الإعلامي غير مهيّأة في هذه البيئة.' }
   const admin = await requirePermission('press.manage')
   if (!admin?.userId) return { ok: false, error: 'لا تملكين صلاحية إدارة الظهور الإعلامي.' }

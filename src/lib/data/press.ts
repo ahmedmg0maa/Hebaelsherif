@@ -1,6 +1,8 @@
 import { getServerClient } from '@/lib/supabase/server'
 import { hasSupabasePublicConfig } from '@/lib/supabase/public-key'
 import { PRESS_KINDS, type PressClassification, type PressKind } from '@/lib/press/governance'
+import { getPressDatabase } from '@/lib/press/database'
+import { listCloudflarePress } from '@/lib/press/cloudflare'
 
 export type PressMention = {
   id: string
@@ -13,6 +15,7 @@ export type PressMention = {
   excerpt: string
   isFeatured: boolean
   imageUrl: string | null
+  logoUrl?: string | null
   imageAlt: string
   imageCaption: string
   imageCredit: string
@@ -25,8 +28,10 @@ type PressRow = {
 }
 
 export async function listPublishedPress(kind?: string, limit = 60): Promise<PressMention[]> {
-  if (!hasSupabasePublicConfig()) return []
   const selected = PRESS_KINDS.includes(kind as PressKind) ? kind as PressKind : null
+  const cloudflare = getPressDatabase()
+  if (cloudflare) return listCloudflarePress(cloudflare, { kind: selected, limit })
+  if (!hasSupabasePublicConfig()) return []
   try {
     const supabase = await getServerClient()
     let query = supabase.from('press_mentions')
@@ -50,4 +55,15 @@ export async function listPublishedPress(kind?: string, limit = 60): Promise<Pre
       }
     })
   } catch { return [] }
+}
+
+export async function listPressSpotlight(surface: 'home' | 'about'): Promise<PressMention[]> {
+  const cloudflare = getPressDatabase()
+  if (!cloudflare) return []
+  try {
+    return await listCloudflarePress(cloudflare, { surface, limit: 6 })
+  } catch {
+    console.error('Cloudflare press spotlight could not be read')
+    return []
+  }
 }

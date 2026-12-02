@@ -8,7 +8,7 @@ import { PRESS_KINDS, PRESS_KIND_LABELS, type PressKind } from '@/lib/press/gove
 import { cn } from '@/lib/cn'
 
 export const metadata: Metadata = { title: 'الظهور الإعلامي', description: 'روابط أصلية لظهور هبة الشريف الإعلامي والحوارات والفعاليات، مع توضيح نوع المصدر.' }
-export const revalidate = 300
+export const dynamic = 'force-dynamic'
 
 export default async function PressPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
   const { kind } = await searchParams

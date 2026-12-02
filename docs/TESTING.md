@@ -104,6 +104,8 @@ Inspect `release/manifest.json`; the archive must not contain `.env`, `supabase/
 
 ## Browser and functional QA
 
+`node scripts/verify-press-cloudflare.mjs` tests an existing Vinext build against disposable local Workerd/D1 and Chromium. Install Playwright Chromium or set `HEBA_TEST_CHROMIUM` to a local Chrome executable. The test runs actual D1 migrations, validation, concurrent saves, audit, asset delivery, scheduling, archive filtering and navigation at 390, 768 and 1440 pixels. It exercises guest denial and needs no remote bindings or Admin credentials. The logged-in Admin browser workflow requires separate controlled acceptance.
+
 `pnpm test:e2e:cloudflare` first performs an isolated vinext build, then runs the same public desktop/mobile contract against local Wrangler with retries disabled. Interactive keyboard tests wait for a client-effect hydration marker rather than a fixed delay; this distinguishes rendered server HTML from an actually interactive Worker client.
 
 - Verify desktop and 390px mobile layouts in Arabic RTL, light and dark themes.

@@ -3,12 +3,14 @@ import { deliverBookingMail, type BookingMailEnv } from './booking-mail'
 import {processCatalogSchedule} from './catalog-schedule'
 import vinextHandler from 'vinext/server/fetch-handler'
 import { scrubSentryEvent } from '../src/lib/monitoring/sentry-scrub'
+import { withPressDatabase, type PressDatabase } from '../src/lib/press/database'
 
 type Env = BookingMailEnv & {
   SENTRY_DSN?: string
   SENTRY_ENVIRONMENT?: string
   SENTRY_RELEASE?: string
   HEBA_DEPLOYMENT_ENV?: string
+  PRESS_DB?: PressDatabase
 }
 type WorkerContext = {
   waitUntil(promise: Promise<unknown>): void
@@ -35,7 +37,7 @@ export default Sentry.withSentry<Env>(
       ctx.waitUntil(processCatalogSchedule(env))
     },
     fetch(request: Request, env: Env, ctx: WorkerContext) {
-      return vinextHandler.fetch(request, env, ctx)
+      return withPressDatabase(env.PRESS_DB, () => vinextHandler.fetch(request, env, ctx))
     },
   },
 )

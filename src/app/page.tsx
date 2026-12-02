@@ -8,9 +8,12 @@ import { Button } from '@/components/ui/Button'
 import { LearningTour } from '@/components/home/LearningTour'
 import { HomepageMotion } from '@/components/home/HomepageMotion'
 import { BackToTop } from '@/components/motion/BackToTop'
+import { PressSpotlight } from '@/components/press/PressSpotlight'
 import { defaultHomeCopy } from '@/lib/home/hero'
 import { DEFAULT_HOME_CONTENT, type EditorialFeatureContent, type PathwaysContent } from '@/lib/home/sections'
 import './homepage.css'
+
+export const dynamic = 'force-dynamic'
 
 const facebook = 'https://www.facebook.com/hebaelsherifAcademy'
 const navigation = [
@@ -220,6 +223,8 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <PressSpotlight surface="home" />
 
         <section id="courses" className="home-section home-cover home-dark home-courses" aria-labelledby="courses-title">
           <HomePhoto name="courses" className="home-backdrop" />

@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/Button'
 import { CTARibbon } from '@/components/catalog/CTARibbon'
 import { PageHero } from '@/components/catalog/PageHero'
 import { getOwnerProfile } from '@/lib/data/cms'
+import { PressSpotlight } from '@/components/press/PressSpotlight'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'عن هبة الشريف',
@@ -44,6 +47,7 @@ export default async function AboutPage() {
         </div>
       </Section>
 
+      <PressSpotlight surface="about" />
       <CTARibbon />
     </main>
   )
