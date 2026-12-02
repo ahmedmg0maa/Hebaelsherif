@@ -278,9 +278,13 @@ try {
   phase = 'private draft and owner publication'
   const publicContext = await appContext(browser, base)
   const visitorPage = await publicContext.newPage()
-  for (const path of [`/courses/${courseSlug}`, `/books/${bookSlug}`]) {
+  for (const [path, title] of [[`/courses/${courseSlug}`, courseTitle], [`/books/${bookSlug}`, bookTitle]]) {
     const response = await publicContext.request.get(new URL(path, base).href)
-    assert.equal(response.status(), 404)
+    const html = await response.text()
+    // The course route streams its shell before notFound. Verify the draft really is absent from the response.
+    assert.ok(response.status() === 404 || (response.status() === 200 && html.includes('NEXT_HTTP_ERROR_FALLBACK;404')), path)
+    assert.ok(!html.includes(title), 'Draft title must never appear in the guest response')
+    assert.ok(!html.includes(freeText) && !html.includes(memberText), 'Draft lesson text must never appear in the guest response')
   }
   for (const [category, slug] of [['courses', courseSlug], ['books', bookSlug]]) {
     await admin.goto(new URL(`/admin/${category}`, base).href)
