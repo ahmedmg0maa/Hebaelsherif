@@ -1,3 +1,13 @@
+# Homepage image uploads and Press (2026-12-02)
+
+Cloudflare deployed `ce73af8` at 16:32 Cairo to 100% of apex and www traffic as Worker version `62ffc425-b9b8-4d94-b99f-24e06e412138`. Production uses `HOME_DB` with `0002_home_images.sql` and `PRESS_DB` with `0001_press.sql`. The legacy Press inventory was empty before cutover. Production starts without test uploads or Press items. The D1 export of the pre-migration homepage database was checked by restoring it into in-memory SQLite and running `quick_check`.
+
+The isolated owner browser run saved a WebP from the homepage editor and verified it after reload, in private preview and after explicit publication to a separate guest session. The same owner session uploaded a Press cover and logo, viewed the private card and published the item to Home, About and the archive. Archiving removed the item and revoked public access to both files. D1 tests demonstrated rollback of the blob on stale writes or an audit failure, plus removal from public delivery when its section is hidden. JPG, PNG and WebP homepage uploads accept up to 500,000 bytes, one image per draft save.
+
+Live Chromium verified Home, About and the empty Press archive at 390, 768 and 1440 pixels. The www route responded correctly, the configured owner login form rendered, and guest requests were denied access to both editors and the draft preview. The live checks used read-only requests.
+
+The previous Worker is `4fb4dfcf-9402-4cc2-8b4f-050dff460dc1`. If code rollback is required after publishing uploaded homepage images, export the current state and first publish a compatible earlier homepage revision on the current Worker so the old reader can render it. Preserve both D1 databases for recovery and reactivation. A content issue alone can be reversed with the current editor's restore/publish or with Press archiving.
+
 # Managed public homepage (2026-12-02)
 
 At 15:25 Cairo, Cloudflare deployed `58b2e00` to 100% of apex and www traffic as Worker version `4fb4dfcf-9402-4cc2-8b4f-050dff460dc1`, replacing `e9825f1f-7447-4212-9571-7e94b09a80c9`. Production `heba-home-content` has migration `0001_home.sql` and starts from the built-in baseline. The real owner browser test used isolated local D1 and verified save/reload, private preview, comparison, explicit publication and visibility from a second browser context. Live Chromium passed homepage and booking navigation at 390, 768, 1024 and 1440 pixels, and guest access to the editor and preview was denied. Screenshots are local in `test-results/managed-home-live`. The initial desktop booking test timed out once. The final build uses document navigation for primary homepage booking links and passed the four-width check before and after deployment.
