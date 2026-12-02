@@ -935,3 +935,7 @@ Use an optional, dedicated `PRESS_DB` binding. The existing permission boundary 
 
 Preserve the current design and mobile image sources. Store a single bounded, versioned document for the homepage in a separate `HOME_DB` binding. Initialize the editor from the actual file-backed design and keep existing CMS Home records intact. The public server selects only published content, while editor and private preview retain central permissions. Preview is session-bound and version-specific. Saves and publication change the same version, so a stale tab cannot overwrite newer work or publish it implicitly. A D1 trigger records the resulting snapshot within the write. Restoration returns a previous snapshot to draft and explicitly requires a newer publish action to reach visitors.
 
+## 2026-12-02 — Homepage uploads follow the publication snapshot
+
+Save one JPEG, PNG or WebP image up to 500,000 bytes with the same version-checked D1 draft transaction. Store binary content once per SHA-256 digest and keep existing files for restoring saved revisions. Serve a public image only when a visible published section references it. Draft media requires content permission and the current draft version. Enable the dedicated D1 Press binding after a count of all legacy press states and owner acceptance of both flows. Use disposable content stores for acceptance.
+

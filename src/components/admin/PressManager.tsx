@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { AdminField, AdminSelect, AdminTextarea } from './AdminField'
 
 import { formatCairoLocalDateTime } from '@/lib/booking/cairo-time'
@@ -103,6 +104,7 @@ function PressEditor({ row, media, cloudflare }: { row?: AdminPressRow; media: M
       {form}
       <details className="rounded-xl border border-dashed border-antique-gold/50 p-4">
         <summary className="cursor-pointer text-sm font-bold text-deep-teal">معاينة البطاقة بعد الحفظ</summary>
+        {row.cloudflare?.has_logo && <Image className="mt-4 max-h-16 w-auto max-w-32 object-contain" unoptimized width={128} height={64} alt={`شعار ${row.outlet}`} src={`/admin/press/media/${row.id}/logo`} />}
         <div className="mt-4"><PressCard preview headingLevel={3} mention={mention} /></div>
       </details>
     </div>

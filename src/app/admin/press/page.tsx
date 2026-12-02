@@ -7,6 +7,7 @@ import { getPressDatabase } from '@/lib/press/database'
 import { listCloudflarePressAdmin } from '@/lib/press/cloudflare'
 
 export const metadata: Metadata = { title: 'الظهور الإعلامي — الإدارة' }
+export const dynamic = 'force-dynamic'
 
 export default async function AdminPressPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
   await requirePermission('press.manage', { redirectOnFailure: true })
