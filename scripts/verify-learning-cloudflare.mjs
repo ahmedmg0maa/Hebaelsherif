@@ -86,7 +86,7 @@ function restoreExistingLearningGrants() {
     'course_enrollments', 'books', 'book_access', 'book_files', 'media_assets', 'media_usages']
     .map(table => `public.${table}`).join(', ')
   const portal = ['payments', 'orders', 'bookings', 'reviews', 'contact_messages', 'course_progress', 'lesson_progress',
-    'course_notes', 'certificates', 'notifications', 'site_settings', 'offers', 'feature_flags', 'order_items',
+    'course_notes', 'certificates', 'notifications', 'site_settings', 'offers', 'feature_flags', 'order_items', 'product_variants', 'offer_targets',
     'workshop_registrations', 'workshops', 'services', 'availability_rules', 'availability_exceptions', 'subscriptions', 'subscription_credit_ledger', 'booking_events', 'booking_reschedule_requests', 'pages']
     .map(table => `public.${table}`).join(', ')
   fixtureSql('Load existing project ACLs into the disposable database', `
@@ -154,11 +154,16 @@ async function checkCustomerJourney(browser, base, course) {
       await page.reload()
       await expect(page.getByText('جلسة اختبار الرحلة', { exact: true }).first()).toBeVisible()
       assert.equal(fixtureSql('Read saved booking', `select status from public.bookings where user_id=${fixtureId(customer.id)};`), 'pending')
-      await page.goto(new URL(`/courses/${courseSlug}`, base).href)
+      console.log(`PASS booking request and account reload: ${profile}.`)
+      await page.locator('header.journey-banner a[href="/"]').click()
+      await page.locator('.home-course-grid a[href="/courses"]').first().click()
+      await page.locator(`main a[href="/courses/${courseSlug}"]`).first().click()
       await page.getByRole('link', { name: 'اطلبي الالتحاق', exact: true }).first().click()
       await expect(page.locator('.public-header')).toBeVisible()
+      await expect(page.getByRole('heading', { name: courseTitle })).toBeVisible()
       await page.getByRole('button', { name: 'متابعة لتعليمات الدفع' }).click()
       await expect(page.locator('input[name=proof]')).toBeAttached()
+      console.log(`PASS checkout quote and payment instructions: ${profile}.`)
       const image = readFileSync(join(root, 'public', 'images', 'home', 'hero-mobile.webp'))
       await page.locator('input[name=proof]').setInputFiles({ name: 'isolated-receipt.webp', mimeType: 'image/webp', buffer: image })
       await page.getByRole('button', { name: 'أرسلي الإيصال للمراجعة' }).click()
