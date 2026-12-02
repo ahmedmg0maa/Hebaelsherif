@@ -155,8 +155,10 @@ async function checkCustomerJourney(browser, base, course) {
       await expect(page.getByText('جلسة اختبار الرحلة', { exact: true }).first()).toBeVisible()
       assert.equal(fixtureSql('Read saved booking', `select status from public.bookings where user_id=${fixtureId(customer.id)};`), 'pending')
       console.log(`PASS booking request and account reload: ${profile}.`)
-      await page.locator('header.journey-banner a[href="/"]').click()
-      await page.locator('.home-course-grid a[href="/courses"]').first().click()
+      await expect(page).toHaveURL(/\/dashboard\/bookings$/)
+      await page.getByRole('link', { name: 'الموقع الرئيسي', exact: true }).click()
+      await expect(page).toHaveURL(base.href)
+      await page.locator('.home-course-grid').getByRole('link', { name: /تصفّحي الدورات/ }).click()
       await page.locator(`main a[href="/courses/${courseSlug}"]`).first().click()
       await page.getByRole('link', { name: 'اطلبي الالتحاق', exact: true }).first().click()
       await expect(page.locator('.public-header')).toBeVisible()
@@ -173,7 +175,7 @@ async function checkCustomerJourney(browser, base, course) {
       await expect(page).toHaveURL(/\/dashboard\/payments$/)
       assert.equal(fixtureSql('Read saved checkout', `select status from public.orders where user_id=${fixtureId(customer.id)};`), 'awaiting_review')
       fixtureSql('Grant isolated classroom access', `insert into public.course_enrollments(user_id,course_id) values (${fixtureId(customer.id)},${fixtureId(course.id)});`)
-      await page.locator('header.journey-banner a[href="/dashboard"]').click()
+      await page.getByRole('link', { name: /حسابي.*مدفوعاتي/ }).click()
       await page.getByRole('link', { name: 'متابعة الدرس التالي' }).click()
       await expect(page.locator('#course-curriculum')).toBeVisible()
       await page.locator('#course-curriculum').getByRole('button', { name: new RegExp(publicLesson) }).click()
@@ -181,7 +183,10 @@ async function checkCustomerJourney(browser, base, course) {
       await page.getByRole('button', { name: 'وضع علامة مكتمل' }).click()
       await expect(page.getByRole('button', { name: /مكتمل — تراجع/ })).toBeVisible()
       await page.reload()
-      await expect(page.locator('#course-curriculum [aria-current="true"]')).not.toContainText(publicLesson)
+      assert.equal(fixtureSql('Read saved lesson completion', `
+        select count(*) from public.lesson_progress lp
+        join public.course_lessons l on l.id=lp.lesson_id
+        where lp.user_id=${fixtureId(customer.id)} and l.title='الدرس التعريفي المرئي للعامة' and lp.completed_at is not null;`), '1')
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       console.log(`PASS customer journey: ${profile}, persisted booking, receipt and lesson progress.`)
     } finally {

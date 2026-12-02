@@ -187,7 +187,7 @@ export function CheckoutClient({ product, settings }: { product: CheckoutProduct
   return (
     <div ref={stage} tabIndex={-1} aria-label={total === 0 ? `المحتوى المجاني: الخطوة ${step === 1 ? 1 : 2} من 2` : `الدفع: الخطوة ${step} من 3`} aria-busy={busy} id="checkout-stage" className="journey-stage mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
       <nav aria-label="مسار الطلب" className="journey-trail">
-        <Link href={product.type === 'course' ? `/courses/${product.slug}` : product.type === 'book' ? `/books/${product.slug}` : product.type === 'workshop' ? `/workshops/${product.slug}` : product.type === 'session' ? '/booking' : '/programs'}>الرجوع إلى تفاصيل المحتوى</Link>
+        <Link href={product.type === 'course' ? `/courses/${product.slug}` : product.type === 'book' ? `/books/${product.slug}` : product.type === 'workshop' ? `/workshops/${product.slug}` : product.type === 'session' ? '/booking' : `/programs/${product.slug}`}>الرجوع إلى تفاصيل المحتوى</Link>
         <Link href="/dashboard/orders">طلباتي</Link>
       </nav>
       <StepDots step={step} free={total === 0} />

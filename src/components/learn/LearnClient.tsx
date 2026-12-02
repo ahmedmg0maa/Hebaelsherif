@@ -195,7 +195,7 @@ export function LearnClient({ data }: { data: LearnData }) {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         {/* Player column */}
-        <section ref={playerRegion} tabIndex={-1} aria-label={current?.title ?? 'محتوى الدرس'} className="journey-stage min-w-0 space-y-5">
+        <section ref={playerRegion} tabIndex={-1} aria-label="محتوى الدرس" className="journey-stage min-w-0 space-y-5">
           {(current?.hasVideo || !current) && <div className="overflow-hidden rounded-3xl border border-line bg-deep-teal shadow-card">
             {videoUrl ? (
               <>{videoKind === 'stream' ? <iframe key={videoUrl} src={videoUrl} title={current?.title ?? 'فيديو الدرس'} className="aspect-video w-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="no-referrer" /> : <video key={videoUrl} src={videoUrl} controls playsInline className="aspect-video w-full" controlsList="nodownload" preload="metadata" onError={() => setVideoMsg('تعذر تشغيل الفيديو. جددي الوصول إلى الدرس وحاولي مرة أخرى.')} />}{videoMsg && <div className="p-4 text-sm text-on-dark"><p role="alert">{videoMsg}</p>{current && <Button variant="inverse" size="sm" className="mt-3" disabled={videoLoading || busy} onClick={()=>openLesson(current)}>تجديد الوصول للفيديو</Button>}</div>}</>
@@ -218,13 +218,13 @@ export function LearnClient({ data }: { data: LearnData }) {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-bold text-deep-teal">{current.title}</h2>
-                  {current.description && <p className="mt-2 text-sm leading-relaxed text-text-soft">{current.description}</p>}
                 </div>
                 <Button variant={completed.has(current.id) ? 'secondary' : 'primary'} size="sm" disabled={busy || videoLoading} onClick={toggleComplete}>
                   {completed.has(current.id) ? '✓ مكتمل — تراجع' : 'وضع علامة مكتمل'}
                 </Button>
               </div>
-              <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
+              {current.description && <p className="mt-4 max-w-prose whitespace-pre-wrap text-base leading-loose wrap-anywhere text-ink">{current.description}</p>}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
                 <Button
                   variant="ghost"
                   size="sm"
