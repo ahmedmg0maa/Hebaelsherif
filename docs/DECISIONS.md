@@ -939,3 +939,7 @@ Preserve the current design and mobile image sources. Store a single bounded, ve
 
 Save one JPEG, PNG or WebP image up to 500,000 bytes with the same version-checked D1 draft transaction. Store binary content once per SHA-256 digest and keep existing files for restoring saved revisions. Serve a public image only when a visible published section references it. Draft media requires content permission and the current draft version. Enable the dedicated D1 Press binding after a count of all legacy press states and owner acceptance of both flows. Use disposable content stores for acceptance.
 
+## 2026-12-02 — Public outlines and protected learning files
+
+Keep the existing learning identities, entitlements and protected storage. Restrict raw lesson rows and publish a deliberate, read-only outline with free preview text. Stream uploaded books and lesson resources through the authorized application route, using private non-cacheable responses. An Admin can review a bound file with `learning.manage`. Unlisting protects catalog visibility while purchased access continues until entitlement is explicitly revoked. Use a disposable real provider stack and Cloudflare Workerd to verify the full workflow before promoting the Worker.
+

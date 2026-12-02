@@ -1,5 +1,11 @@
 # Testing and quality gates
 
+## Courses and books — Cloudflare Workerd
+
+`node scripts/verify-storage-transport-local.mjs` exercises the private file transport against a local HTTP provider, including attachment headers, ranges and refused redirects. `corepack pnpm verify:delivery-local` covers validation and delivery regressions. The workflow `.github/workflows/learning-cloudflare-acceptance.yml` runs only on `acceptance/learning-cloudflare`. It starts disposable Supabase Auth, PostgREST and Storage with the source migrations and runs the production-shaped Worker with synthetic credentials. The scenario signs in through the browser, creates a course and book, attaches real PDFs in Admin, compares exact downloaded bytes, checks publication and preview, and verifies separate customer sessions, access revocation and continued access after unlisting. Database seeding supplies an approved cover asset and isolated eligibility. The fresh provider's table grants are limited to those needed to reproduce the existing project's baseline. RLS and application permissions still apply. The workflow needs no site secrets and publishes no fixtures to the live site.
+
+Deploy this slice only after the real Workerd run passes. Inspect the current lesson read policies and preserve their definitions before applying only `113_learning_public_outline_privacy.sql`. Promote the tested Worker and verify the live catalog, public outline, both hostnames and private-route denial. In a code rollback, keep the stricter lesson policy and safe view. The prior public reader can temporarily omit outlines until the forward-compatible reader is served again.
+
 ## Admin workflows — 2026-10-17
 
 `tests/sql/connected-booking-request-smoke.sql` always rolls back and covers the actual priced-request RPC, price snapshot/no financial order, ownership, idempotency/conflicting retry, one pending request, disabled mode, expiry, governed Admin confirmation and customer cancellation. Test on a restored database first. `verify-phase8-workflows-local.mjs` also exercises the actual action's request/package/free mode choice and both customer/Admin invalidation. Neither test is a browser acceptance claim.

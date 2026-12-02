@@ -1,3 +1,9 @@
+# Courses and books on Cloudflare (2026-12-02)
+
+The learning release continues on `roadmap-media-admin`. Book PDF and EPUB downloads and uploaded lesson resources are delivered by authenticated application routes. The routes check entitlement and stream the protected files without exposing a reusable provider URL. Admin file review requires the current Admin session and `learning.manage`. The public outline exposes the order and titles of published courses and only the bodies expressly marked as previews. Entitled customers retain classroom access after a course is unlisted.
+
+The Cloudflare build, TypeScript, ESLint, local Workerd protected delivery regressions and a disposable PostgreSQL rehearsal of the outline policy passed. GitHub Actions starts separate Auth, PostgREST and Storage and runs the Vinext Worker in Workerd against them. An isolated owner browser authenticated through the app, created a bound session, added a course and book and uploaded both PDFs. The read-back and Admin downloads returned the exact uploaded bytes. The full acceptance job must pass before migration 113 and the Worker release. No production fixtures are required. The previous live version is recorded below.
+
 # Homepage image uploads and Press (2026-12-02)
 
 Cloudflare deployed `ce73af8` at 16:32 Cairo to 100% of apex and www traffic as Worker version `62ffc425-b9b8-4d94-b99f-24e06e412138`. Production uses `HOME_DB` with `0002_home_images.sql` and `PRESS_DB` with `0001_press.sql`. The legacy Press inventory was empty before cutover. Production starts without test uploads or Press items. The D1 export of the pre-migration homepage database was checked by restoring it into in-memory SQLite and running `quick_check`.
