@@ -216,7 +216,6 @@ export default function HomePage() {
               <ul className="home-chips"><li><bdi>ICF · ACC</bdi> معتمدة دوليًا</li><li>كاتبة وروائية</li></ul>
               <div className="home-actions">
                 <Button href="/about" variant="secondary">تعرّفي على هبة <Arrow /></Button>
-                <a className="home-text-link" href={facebook}>صفحة هبة على فيسبوك <Arrow /></a>
               </div>
             </div>
           </div>
@@ -292,7 +291,7 @@ export default function HomePage() {
         </section>
       </main>
       <BackToTop />
-      <PublicFooter homepageFacebook={facebook} />
+      <PublicFooter facebookUrl={facebook} />
     </div>
   )
 }

@@ -19,7 +19,10 @@ test('homepage fits phone, tablet and desktop using the existing Arabic brand', 
     await expect(hero).toHaveAttribute('fetchpriority', 'high')
     await expect.poll(() => hero.evaluate((photo: HTMLImageElement) => new URL(photo.currentSrc).pathname))
       .toBe(width === 390 ? '/images/home/hero-mobile.webp' : '/images/home/hero.webp')
-    await expect(page.getByText('الصور في هذه الصفحة مولّدة بالذكاء الاصطناعي لأغراض التصميم.')).toBeVisible()
+    const footer = page.locator('footer')
+    await expect(footer.getByRole('link', { name: 'فيسبوك', exact: true })).toHaveAttribute('href', 'https://www.facebook.com/hebaelsherifAcademy')
+    await expect(footer.locator('a[href="/auth/admin"]')).toHaveCount(0)
+    await expect(page.getByText(/الصور في هذه الصفحة مولّدة بالذكاء الاصطناعي|هبة الشريف على فيسبوك|صفحة هبة على فيسبوك/)).toHaveCount(0)
   }
 })
 
