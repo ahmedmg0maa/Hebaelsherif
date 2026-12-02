@@ -22,6 +22,11 @@ jobs:
           corepack enable
           corepack pnpm install --frozen-lockfile
           google-chrome --version
+      - name: Install WebKit and its H.264 decoder
+        timeout-minutes: 8
+        run: |
+          corepack pnpm exec playwright install --with-deps webkit
+          sudo apt-get install -y --no-install-recommends gstreamer1.0-libav
       - name: Start isolated Auth, PostgREST and Storage
         run: |
           qa="$RUNNER_TEMP/heba-learning"
@@ -44,6 +49,8 @@ jobs:
           export RAYON_NUM_THREADS=2
           corepack pnpm build:vinext
       - name: Verify owner workflow and separate customer permissions in Workerd
+        env:
+          HEBA_MOBILE_ACCEPTANCE: '1'
         run: |
           python3 scripts/create-acceptance-epub.py "$RUNNER_TEMP/heba-acceptance.epub"
           node scripts/verify-learning-cloudflare.mjs "$RUNNER_TEMP/heba-learning-status.json" "$RUNNER_TEMP/heba-acceptance.epub"
