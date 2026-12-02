@@ -38,7 +38,7 @@ jobs:
       - name: Build the Cloudflare Worker with loopback public configuration
         run: |
           export NEXT_PUBLIC_SUPABASE_URL="$(node -pe 'JSON.parse(require("node:fs").readFileSync(process.env.RUNNER_TEMP+"/heba-learning-status.json")).API_URL')"
-          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$(node -pe 'const s=JSON.parse(require("node:fs").readFileSync(process.env.RUNNER_TEMP+"/heba-learning-status.json")); s.PUBLISHABLE_KEY||s.ANON_KEY')"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$(node -pe 'const s=JSON.parse(require("node:fs").readFileSync(process.env.RUNNER_TEMP+"/heba-learning-status.json")); s.ANON_KEY||s.PUBLISHABLE_KEY')"
           export NEXT_PUBLIC_SITE_URL=https://127.0.0.1:3170
           export RAYON_NUM_THREADS=2
           corepack pnpm build:vinext

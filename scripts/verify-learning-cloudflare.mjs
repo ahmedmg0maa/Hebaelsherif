@@ -12,8 +12,8 @@ import { unstable_getMiniflareWorkerOptions } from 'wrangler'
 const stack = JSON.parse(readFileSync(process.argv[2], 'utf8'))
 const api = new URL(stack.API_URL)
 assert.equal(api.origin, 'http://127.0.0.1:54321', 'Only the disposable runner stack is allowed')
-const publicKey = stack.PUBLISHABLE_KEY || stack.ANON_KEY
-const serviceKey = stack.SECRET_KEY || stack.SERVICE_ROLE_KEY
+const publicKey = stack.ANON_KEY || stack.PUBLISHABLE_KEY
+const serviceKey = stack.SERVICE_ROLE_KEY || stack.SECRET_KEY
 assert.ok(publicKey && serviceKey)
 const root = fileURLToPath(new URL('..', import.meta.url))
 const options = { auth: { persistSession: false, autoRefreshToken: false } }
@@ -57,13 +57,15 @@ async function account(role) {
   const data = await ok(service.auth.admin.createUser({ email, password, email_confirm: true }), 'Create fixture account')
   return { email, id: data.user.id }
 }
-function setupOwner(accountId) {
-  assert.match(accountId, /^[0-9a-f-]{36}$/)
-  const sql = `insert into public.admin_roles(user_id,role) values ('${accountId}','owner');
-    insert into public.owner_password_access(user_id,enabled) values ('${accountId}',true);`
+function fixtureSql(label, sql) {
   const result = spawnSync('docker', ['exec', '-i', 'supabase_db_heba-learning', 'psql', '-U', 'postgres', '-d', 'postgres',
-    '-X', '-q', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' })
-  if (result.status !== 0) throw new Error(`Bootstrap isolated owner role: ${(result.stderr ?? '').split('\n').slice(0, 3).join(' ')}`)
+    '-X', '-qAt', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' })
+  if (result.status !== 0) throw new Error(`${label}: ${(result.stderr ?? '').split('\n').slice(0, 3).join(' ')}`)
+  return result.stdout.trim()
+}
+function fixtureId(value) {
+  assert.match(value, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
+  return `'${value}'`
 }
 async function loginCustomer(browser, base, account) {
   const context = await browser.newContext({ ignoreHTTPSErrors: true, httpCredentials })
@@ -92,12 +94,14 @@ async function openEditor(page, base, name, title, slug) {
   await expect(page.getByRole('row').filter({ hasText: slug })).toBeVisible()
 }
 
-async function setupCover(id, productId, kind, assetId) {
+function setupCover(id, productId, kind, assetId) {
   // A preapproved cover fixture is a publication prerequisite. All protected files use the Admin upload UI.
-  for (const [table, key] of [['products', productId], [kind === 'course' ? 'courses' : 'books', id]]) {
-    await ok(service.from(table).update({ cover_url: '/brand/main-logo.png' }).eq('id', key), 'Associate fixture cover URL')
-  }
-  await ok(service.from('media_usages').insert({ asset_id: assetId, entity_type: kind, entity_id: id, field: 'cover_url' }), 'Associate fixture cover rights')
+  assert.ok(['course', 'book'].includes(kind))
+  fixtureSql('Associate fixture cover and rights', `begin;
+    update public.products set cover_url='/brand/main-logo.png' where id=${fixtureId(productId)};
+    update public.${kind === 'course' ? 'courses' : 'books'} set cover_url='/brand/main-logo.png' where id=${fixtureId(id)};
+    insert into public.media_usages(asset_id,entity_type,entity_id,field) values (${fixtureId(assetId)},'${kind}',${fixtureId(id)},'cover_url');
+    commit;`)
 }
 
 async function installLesson(page, title, text, preview) {
@@ -139,9 +143,12 @@ try {
   const owner = await account('owner')
   const learner = await account('member')
   const outsider = await account('visitor')
-  setupOwner(owner.id)
-  const asset = await ok(service.from('media_assets').insert({ bucket: 'public-media', path: 'acceptance/cover.png', kind: 'image', visibility: 'public',
-    title: 'غلاف الاختبار', rights_status: 'owned', rights_reference: 'fixture asset', processing_status: 'original' }).select('id').single(), 'Create fixture cover')
+  const assetId = fixtureSql('Bootstrap the isolated owner and cover', `begin;
+    insert into public.admin_roles(user_id,role) values (${fixtureId(owner.id)},'owner');
+    insert into public.owner_password_access(user_id,enabled) values (${fixtureId(owner.id)},true);
+    insert into public.media_assets(bucket,path,kind,visibility,title,rights_status,rights_reference,processing_status)
+      values ('public-media','acceptance/cover.png','image','public','غلاف الاختبار','owned','fixture asset','original') returning id;
+    commit;`)
 
   phase = 'start Cloudflare Workerd'
   const build = join(root, 'dist', 'server')
@@ -174,7 +181,7 @@ try {
   await admin.waitForURL('**/admin/courses', { timeout: 30_000 })
   await openEditor(admin, base, 'courses', courseTitle, courseSlug)
   const course = await ok(service.from('courses').select('id,product_id').eq('slug', courseSlug).single(), 'Read stored course')
-  await setupCover(course.id, course.product_id, 'course', asset.id)
+  setupCover(course.id, course.product_id, 'course', assetId)
 
   phase = 'course curriculum, private file upload and review'
   await admin.goto(new URL(`/admin/courses/${course.id}/curriculum`, base).href)
@@ -196,7 +203,7 @@ try {
   phase = 'book creation, protected upload and private review'
   await openEditor(admin, base, 'books', bookTitle, bookSlug)
   const book = await ok(service.from('books').select('id,product_id').eq('slug', bookSlug).single(), 'Read stored book')
-  await setupCover(book.id, book.product_id, 'book', asset.id)
+  setupCover(book.id, book.product_id, 'book', assetId)
   const bookRow = admin.getByRole('row').filter({ hasText: bookSlug })
   await bookRow.getByRole('button', { name: 'الملفات والتسليم' }).click()
   const bookDialog = admin.getByRole('dialog', { name: /ملفات وتسليم/ })
@@ -233,8 +240,10 @@ try {
   await expect(visitorPage.getByRole('heading', { name: bookTitle })).toBeVisible()
 
   phase = 'real member and non-entitled user browser sign-ins and checks'
-  await ok(service.from('course_enrollments').insert({ user_id: learner.id, course_id: course.id }), 'Grant isolated course access')
-  await ok(service.from('book_access').insert({ user_id: learner.id, book_id: book.id }), 'Grant isolated book access')
+  fixtureSql('Grant isolated access', `begin;
+    insert into public.course_enrollments(user_id,course_id) values (${fixtureId(learner.id)},${fixtureId(course.id)});
+    insert into public.book_access(user_id,book_id) values (${fixtureId(learner.id)},${fixtureId(book.id)});
+    commit;`)
   const member = await loginCustomer(browser, base, learner)
   const stranger = await loginCustomer(browser, base, outsider)
   await member.page.goto(new URL('/dashboard/books', base).href)
@@ -268,8 +277,10 @@ try {
   await member.page.reload()
   await expect(member.page.getByText(memberLesson, { exact: true }).first()).toBeVisible()
   await checkFile(member.context, base, resourcePath)
-  await ok(service.from('course_enrollments').delete().eq('course_id', course.id).eq('user_id', learner.id), 'Revoke isolated course access')
-  await ok(service.from('book_access').delete().eq('book_id', book.id).eq('user_id', learner.id), 'Revoke isolated book access')
+  fixtureSql('Revoke isolated access', `begin;
+    delete from public.course_enrollments where user_id=${fixtureId(learner.id)} and course_id=${fixtureId(course.id)};
+    delete from public.book_access where user_id=${fixtureId(learner.id)} and book_id=${fixtureId(book.id)};
+    commit;`)
   for (const path of [resourcePath, bookPath]) assert.equal((await member.context.request.get(new URL(path, base).href)).status(), 403)
   console.log('PASS Workerd: real owner/learner/outsider sessions, protected upload and preview, publication, private bytes, public outline and revocation.')
 } catch (error) {
