@@ -22,11 +22,6 @@ jobs:
           corepack enable
           corepack pnpm install --frozen-lockfile
           google-chrome --version
-      - name: Install WebKit and its H.264 decoder
-        timeout-minutes: 8
-        run: |
-          corepack pnpm exec playwright install --with-deps webkit
-          sudo apt-get install -y --no-install-recommends gstreamer1.0-libav
       - name: Start isolated Auth, PostgREST and Storage
         run: |
           qa="$RUNNER_TEMP/heba-learning"

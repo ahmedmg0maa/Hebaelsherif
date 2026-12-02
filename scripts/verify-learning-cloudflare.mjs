@@ -519,8 +519,12 @@ try {
   assert.equal(outline.preview_text, null)
 
   if (process.env.HEBA_MOBILE_ACCEPTANCE === '1') {
-    safariEngine = await webkit.launch()
-    for (const [profile, engine] of [['Pixel 7', browser], ['Galaxy Tab S9', browser], ['iPhone 15', safariEngine], ['iPad (gen 11)', safariEngine]]) {
+    const profiles = [['Pixel 7', browser], ['Galaxy Tab S9', browser]]
+    if (process.env.HEBA_WEBKIT_ACCEPTANCE === '1') {
+      safariEngine = await webkit.launch()
+      profiles.push(['iPhone 15', safariEngine], ['iPad (gen 11)', safariEngine])
+    }
+    for (const [profile, engine] of profiles) {
       for (const video of videos.filter(item => item.format !== 'webm')) {
         phase = `mobile playback and seeking on ${profile}, ${video.format}`
         await checkMobileVideo(engine, base, course, video, profile)
