@@ -28,6 +28,10 @@ const courseTitle = 'دورة اختبار مسار النشر'
 const bookTitle = 'كتاب اختبار مسار النشر'
 const publicLesson = 'الدرس التعريفي المرئي للعامة'
 const memberLesson = 'درس التطبيق للمشتركات'
+const additionalVideos = [
+  { format: 'mp4', mimeType: 'video/mp4', title: 'درس الفيديو MP4' },
+  { format: 'mov', mimeType: 'video/quicktime', title: 'درس الفيديو MOV' },
+]
 const memberText = 'هذا نص خاص بالمشتركات لفحص أثر منح الوصول وسحبه في بيئة الاختبار.'
 const freeText = 'هذه مقدمة تجريبية طويلة بما يكفي وتظهر للزائرات بعد النشر.'
 const courseSlug = 'learning-acceptance-course'
@@ -306,19 +310,26 @@ try {
   await checkFile(ownerContext, base, resourceReview)
   const resourcePath = `/dashboard/courses/resources/${resource.id}/download`
 
-  phase = 'upload and play the saved WebM in owner preview'
-  const videoBytes = await createTestVideo(ownerContext)
-  await uploadFile(lessonRow.locator('form').filter({ has: admin.getByText('فيديو الدرس حتى 50MB', { exact: true }) }),
-    'فيديو تطبيق تجريبي', { name: 'lesson-acceptance.webm', mimeType: 'video/webm', buffer: videoBytes })
-  const storedVideo = await ok(service.from('course_lessons').select('video_path').eq('id', lesson.id).single(), 'Read bound video')
-  assert.match(storedVideo.video_path, /\.webm$/)
-  await admin.goto(new URL(`/admin/courses/${course.id}/curriculum?review=video`, base).href)
-  await lessonRow.getByText('نص الدرس ومعاينته', { exact: true }).click()
-  await lessonRow.getByRole('button', { name: 'معاينة الفيديو المحفوظ' }).click()
-  const videoReview = `/admin/delivery/preview/lesson-video/${lesson.id}/${lesson.id}`
-  const videoPath = `/dashboard/courses/lessons/${lesson.id}/video`
-  await playVideo(lessonRow.locator('video'), base, videoReview)
-  console.log('PASS owner: saved WebM decodes and plays in private preview.')
+  const videos = []
+  const formats = [{ format: 'webm', mimeType: 'video/webm', title: memberLesson }, ...additionalVideos]
+  for (const { format, mimeType, title } of formats) {
+    phase = `upload and play the saved ${format} in owner preview`
+    const bytes = format === 'webm' ? await createTestVideo(ownerContext)
+      : readFileSync(new URL(`../tests/fixtures/learning/lesson-h264.${format}`, import.meta.url))
+    const row = format === 'webm' ? lessonRow : await installLesson(admin, title, memberText, false)
+    await uploadFile(row.locator('form').filter({ has: admin.getByText('فيديو الدرس حتى 50MB', { exact: true }) }),
+      title, { name: `lesson-acceptance.${format}`, mimeType, buffer: bytes })
+    const stored = await ok(service.from('course_lessons').select('id,video_path').eq('title', title).single(), 'Read bound video')
+    assert.ok(stored.video_path.endsWith(`.${format}`))
+    await admin.goto(new URL(`/admin/courses/${course.id}/curriculum?review=${format}`, base).href)
+    await row.getByText('نص الدرس ومعاينته', { exact: true }).click()
+    await row.getByRole('button', { name: 'معاينة الفيديو المحفوظ' }).click()
+    const review = `/admin/delivery/preview/lesson-video/${stored.id}/${stored.id}`
+    const path = `/dashboard/courses/lessons/${stored.id}/video`
+    await playVideo(row.locator('video'), base, review)
+    videos.push({ format, title, mimeType, bytes, path, review, storagePath: stored.video_path })
+    console.log(`PASS owner: saved ${format} decodes and plays in private preview.`)
+  }
 
   phase = 'book creation, protected upload and private review'
   await openEditor(admin, base, 'books', bookTitle, bookSlug)
@@ -397,20 +408,31 @@ try {
   assert.match(download.suggestedFilename(), /\.epub$/)
   assert.deepEqual(readFileSync(await download.path()), epubUpload.buffer)
   await member.page.goto(new URL(`/dashboard/courses/${courseSlug}/learn`, base).href)
-  await member.page.getByRole('button', { name: new RegExp(memberLesson) }).click()
-  await expect(member.page.getByText(memberText, { exact: true })).toBeVisible()
-  await playVideo(member.page.locator('video'), base, videoPath)
-  const partial = await member.context.request.get(new URL(videoPath, base).href, { headers: { Range: 'bytes=0-31' }, maxRedirects: 0 })
-  assert.equal(partial.status(), 206)
-  assert.equal(partial.headers()['content-type'], 'video/webm')
-  assert.equal(partial.headers()['content-range'], `bytes 0-31/${videoBytes.length}`)
-  assert.match(partial.headers()['cache-control'], /no-store/)
-  assert.equal(partial.headers().location, undefined)
-  assert.deepEqual(await partial.body(), videoBytes.subarray(0, 32))
-  for (const deniedContext of [stranger.context, publicContext]) {
-    const denied = await deniedContext.request.get(new URL(videoPath, base).href, { headers: { Range: 'bytes=0-31' }, maxRedirects: 0 })
-    assert.ok([302, 307, 401, 403].includes(denied.status()))
+  for (const video of videos) {
+    phase = `entitled playback and guest denial for ${video.format}`
+    await member.page.getByRole('button', { name: new RegExp(video.title) }).click()
+    await expect(member.page.getByText(memberText, { exact: true })).toBeVisible()
+    await playVideo(member.page.locator('video'), base, video.path)
+    const url = new URL(video.path, base).href
+    const partial = await member.context.request.get(url, { headers: { Range: 'bytes=0-31' }, maxRedirects: 0 })
+    assert.equal(partial.status(), 206)
+    assert.equal(partial.headers()['content-type'], video.mimeType)
+    assert.equal(partial.headers()['content-range'], `bytes 0-31/${video.bytes.length}`)
+    assert.match(partial.headers()['cache-control'], /no-store/)
+    assert.equal(partial.headers().location, undefined)
+    assert.deepEqual(await partial.body(), video.bytes.subarray(0, 32))
+    for (const deniedContext of [stranger.context, publicContext]) {
+      const denied = await deniedContext.request.get(url, { headers: { Range: 'bytes=0-31' }, maxRedirects: 0 })
+      assert.ok([302, 307, 401, 403].includes(denied.status()))
+    }
+    fixtureSql('Revoke the grant while the real admission remains active',
+      `delete from public.course_enrollments where user_id=${fixtureId(learner.id)} and course_id=${fixtureId(course.id)};`)
+    assert.equal((await member.context.request.get(url, { headers: { Range: 'bytes=0-31' } })).status(), 403)
+    fixtureSql('Restore isolated access for the remaining cases',
+      `insert into public.course_enrollments(user_id,course_id) values (${fixtureId(learner.id)},${fixtureId(course.id)});`)
+    console.log(`PASS member: ${video.format} plays and streams private byte ranges, with guest, nonmember and revoked-access denial.`)
   }
+  await member.page.getByRole('button', { name: new RegExp(memberLesson) }).click()
   await member.page.getByRole('tab', { name: /الملفات/ }).click()
   await expect(member.page.getByText('ملف الدرس التجريبي', { exact: true })).toBeVisible()
   for (const [path, bytes] of [[bookPath, pdf], [epubPath, epubUpload.buffer], [resourcePath, pdf]]) {
@@ -419,13 +441,13 @@ try {
     const guest = await publicContext.request.get(new URL(path, base).href, { maxRedirects: 0 })
     assert.ok([302, 307, 401].includes(guest.status()))
   }
-  for (const path of [bookReview, epubReview, resourceReview, videoReview]) {
+  for (const path of [bookReview, epubReview, resourceReview, ...videos.map(video => video.review)]) {
     assert.notEqual((await member.context.request.get(new URL(path, base).href, { maxRedirects: 0 })).status(), 200)
   }
 
   const strangerApi = createClient(api.href, publicKey, options)
   await ok(strangerApi.auth.signInWithPassword({ email: outsider.email, password }), 'Authenticate outsider to Data API')
-  for (const [bucket, path] of [['protected-books', storedEpub.storage_path], ['course-videos', storedVideo.video_path]]) {
+  for (const [bucket, path] of [['protected-books', storedEpub.storage_path], ...videos.map(video => ['course-videos', video.storagePath])]) {
     assert.ok((await strangerApi.storage.from(bucket).download(path)).error, 'Private object must not be readable from Storage')
   }
   const rawLessons = await ok(strangerApi.from('course_lessons').select('description,video_path').eq('id', lesson.id), 'Check private lesson RLS')
@@ -444,8 +466,8 @@ try {
     delete from public.course_enrollments where user_id=${fixtureId(learner.id)} and course_id=${fixtureId(course.id)};
     delete from public.book_access where user_id=${fixtureId(learner.id)} and book_id=${fixtureId(book.id)};
     commit;`)
-  for (const path of [resourcePath, bookPath, epubPath, videoPath]) assert.equal((await member.context.request.get(new URL(path, base).href)).status(), 403)
-  console.log('PASS Workerd: EPUB download and WebM playback in real browser sessions, protected bytes and range, direct Storage denial, and revocation.')
+  for (const path of [resourcePath, bookPath, epubPath]) assert.equal((await member.context.request.get(new URL(path, base).href)).status(), 403)
+  console.log('PASS Workerd: EPUB download, WebM/MP4/MOV playback, protected ranges, direct Storage denial and revocation.')
 } catch (error) {
   let message = String(error.message)
   if (admin) {
