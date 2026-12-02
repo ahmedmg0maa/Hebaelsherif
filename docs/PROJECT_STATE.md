@@ -1,6 +1,10 @@
 # Public navigation, biography and channels (2026-12-02)
 
-The shared petroleum masthead, route-specific catalog photography, editorial biography, credentials after the biography in the stock layout, and accessible footer channel links are prepared for release. The existing homepage editor supports optional Facebook, Instagram, YouTube, LinkedIn and TikTok profile links. No database migration is required.
+Cloudflare deployed clean build `5a08315` as Worker `1c3a4c22-aab6-400d-a9d3-b0336ea2fc0a`. Both hostnames served the release stamp and new biography. Catalog lists use route-specific photography and individual books and courses share an introduction with return links. The prior Worker is `da15e0c9-780e-4448-8f29-4315aeb182ae`. The release requires no database migration.
+
+The isolated D1 test exercised legacy and custom ordering, persisted a new channel, checked it was hidden while in draft, confirmed its link in published HTML, and checked atomic restore behavior. Only Facebook had an official URL configured on the live footer. Instagram, YouTube, LinkedIn and TikTok links become visible when added and published from the homepage editor.
+
+Local and live Chrome tested 9 public routes and 2 catalog detail pages at 390, 768, 1024 and 1440 pixels, including keyboard navigation, touch navigation, links to booking, reading progress in the design suite, and the absence of horizontal overflow. Browser tests also checked the dark theme and reduced motion. Light-mode text contrast on About measured 10.1:1 for the introduction and booking link, and 10.6:1 for the method. Local HTTPS and live touch navigation passed using Playwright iPhone 13 and iPad Pro profiles on WebKit and Pixel 7 on Chromium. These were emulated devices. Public screenshots are in the local worktree under `test-results/public-story-live`.
 
 # Mobile video seeking (2026-12-02)
 

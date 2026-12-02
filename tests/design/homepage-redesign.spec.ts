@@ -128,3 +128,23 @@ test('a course card tilts on a fine pointer while its backdrop stays still', asy
   await card.hover({ position: { x: 34, y: 36 } })
   await expect(card).toHaveCSS('transform', 'none')
 })
+
+test('the public masthead stays consistent from the homepage to the biography and catalog', async ({ page }) => {
+  await page.goto('/')
+  const masthead = page.locator('.public-header')
+  const background = await masthead.evaluate(node => getComputedStyle(node).backgroundColor)
+  const links = () => masthead.locator('#public-mobile-navigation nav li a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')))
+  const navigation = await links()
+  await expect(page.locator('#hero')).not.toContainText('ACC')
+  for (const route of ['/about', '/courses', '/books', '/booking']) {
+    await page.goto(route)
+    await expect(masthead).toHaveCSS('background-color', background)
+    expect(await links()).toEqual(navigation)
+    await expect(masthead.getByRole('link', { name: 'هبة الشريف — الصفحة الرئيسية' })).toHaveCount(1)
+    await expect(page.locator('footer a[href="/auth/admin"]')).toHaveCount(0)
+    if (route === '/about') {
+      await expect(page.locator('.story-actions a[href="/booking"]')).toBeVisible()
+      await expect.poll(() => page.locator('.story-frame img').evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0)
+    }
+  }
+})
