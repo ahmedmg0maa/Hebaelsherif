@@ -143,12 +143,8 @@ export default function HomePage() {
 
         <section id="credentials" className="home-credentials" aria-labelledby="credentials-title">
           <div className="home-wrap">
-            {/* TODO: replace the empty slots only with approved credentials and supplied logos. */}
-            <Heading id="credentials-title">اعتمادات وشراكات</Heading>
-            <ul className="home-credential-grid" data-reveal-group>
-              <li data-home-reveal className="home-credential-active"><strong dir="ltr">ICF · ACC</strong><small dir="ltr">Associate Certified Coach</small></li>
-              {[1, 2, 3].map(slot => <li key={slot} data-home-reveal>مكان الاعتماد التالي</li>)}
-            </ul>
+            <Heading id="credentials-title">الاعتماد المهني</Heading>
+            <div data-home-reveal className="home-credential-card"><strong dir="ltr">ICF · ACC</strong><small dir="ltr">Associate Certified Coach</small></div>
           </div>
         </section>
 
@@ -275,14 +271,6 @@ export default function HomePage() {
               <div className="home-actions"><Button href="/booking" className="home-primary">احجزي جلستك <Arrow /></Button><Link href="/privacy" className="home-text-link">سياسة الخصوصية</Link></div>
             </div>
           </div>
-        </section>
-
-        <section className="home-section home-wrap home-testimonials home-centered" aria-labelledby="testimonials-title">
-          <Heading id="testimonials-title">آراء المشاركات</Heading>
-          {/* TODO: replace these slots only after obtaining permission for each testimonial. */}
-          <ul className="home-testimonial-grid">
-            {[1, 2, 3].map(slot => <li key={slot}>مكان تجربة مشاركة</li>)}
-          </ul>
         </section>
 
         <section className="home-section home-cover home-dark home-final" aria-labelledby="cta-title">

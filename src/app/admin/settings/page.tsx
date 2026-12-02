@@ -67,7 +67,7 @@ export default async function AdminSettingsPage() {
           ['/admin/pages', 'الصفحات والرئيسية والقوائم'], ['/admin/products', 'المنتجات والحزم ومتغيرات الأسعار'],
           ['/admin/courses', 'الدورات والمحتوى التعليمي'], ['/admin/books', 'الكتب وملفات التسليم'], ['/admin/workshops', 'الورش والمقاعد'],
           ['/admin/bookings', 'الجلسات والحجوزات والمواعيد'], ['/admin/memberships', 'الباقات والاشتراكات'], ['/admin/articles', 'المقالات والنشر'],
-          ['/admin/media', 'الصور والوسائط'], ['/admin/resources', 'الموارد'], ['/admin/assessments', 'الاختبار والنتائج'], ['/admin/press', 'الظهور الإعلامي'],
+          ['/admin/media', 'الصور والوسائط'], ['/admin/resources', 'الموارد'], ['/admin/assessments', 'الاختبار والنتائج'], ['/admin/press', 'حضور إعلامي'],
           ['/admin/offers', 'العروض'], ['/admin/coupons', 'الكوبونات'], ['/admin/payments', 'قبول ورفض الدفعات'], ['/admin/orders', 'الطلبات والاسترداد'],
           ['/admin/users', 'حسابات العميلات'], ['/admin/roles', 'حسابات الإدارة والصلاحيات'], ['/admin/inbox', 'الرسائل والنشرة'], ['/admin/reviews', 'التقييمات'],
           ['/admin/reports', 'التقارير'], ['/admin/revisions', 'سجل تغييرات المحتوى'], ['/admin/login-history', 'أرشيف الدخول'], ['/admin/security', 'الجلسات والأمان'], ['/admin/audit-logs', 'سجل التدقيق'], ['/admin/system', 'حالة النظام'], ['/admin/delivery', 'الملفات المحمية'],

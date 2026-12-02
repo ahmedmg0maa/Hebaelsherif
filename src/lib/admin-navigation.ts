@@ -32,7 +32,7 @@ function sections(badges: AdminBadges): SidebarSection[] {
         { href: '/admin/revisions', label: 'مراجعات المحتوى' },
         { href: '/admin/media', label: 'الوسائط' },
         { href: '/admin/reviews', label: 'التقييمات', badge: badges.reviews },
-        { href: '/admin/press', label: 'الظهور الإعلامي' },
+        { href: '/admin/press', label: 'حضور إعلامي' },
         { href: '/admin/resources', label: 'مكتبة الموارد' },
         { href: '/admin/assessments', label: 'الاختبار الإرشادي' },
       ],

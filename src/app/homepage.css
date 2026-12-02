@@ -83,11 +83,9 @@ html.dark .site-home .home-photo img { filter: none; }
 
 .home-credentials { padding-block: clamp(2.75rem, 5vw, 4.5rem); }
 .home-credentials .home-title { font-size: clamp(2rem, 3vw, 3.1rem); }
-.home-credential-grid, .home-testimonial-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-block-start: 1.5rem; }
-.home-credential-grid li, .home-testimonial-grid li { display: grid; align-content: center; justify-items: center; gap: .3rem; min-block-size: 6rem; padding: .85rem; text-align: center; border: 1px dashed var(--color-line); border-radius: var(--home-radius); color: var(--color-text-soft); }
-.home-credential-grid .home-credential-active { color: var(--color-ink); background: var(--home-paper); border-style: solid; }
-.home-credential-active strong { font-size: 1.14rem; }
-.home-credential-active small { font-size: .8rem; }
+.home-credential-card { display: grid; align-content: center; justify-items: center; gap: .3rem; inline-size: min(100%, 16rem); min-block-size: 6rem; margin-block-start: 1.5rem; padding: .85rem; text-align: center; border: 1px solid var(--color-line); border-radius: var(--home-radius); color: var(--color-ink); background: var(--home-paper); }
+.home-credential-card strong { font-size: 1.14rem; }
+.home-credential-card small { font-size: .8rem; }
 
 .home-pain { min-block-size: 35rem; display: grid; align-content: center; }
 .home-pain .home-backdrop img { object-position: center 64%; }
@@ -151,7 +149,6 @@ html.dark .home-timeline [data-step-active]::before { background: var(--color-aq
 .home-session-panel { max-inline-size: 35rem; padding: clamp(1.25rem, 4vw, 3rem); }
 .home-session-panel p, .home-session-panel li { line-height: 1.85; }
 .home-session-panel ul { list-style: disc; padding-inline-start: 1.15rem; margin-block-start: 1rem; }
-.home-testimonial-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .home-final { min-block-size: clamp(27rem, 43vw, 37rem); display: grid; align-content: center; }
 .home-final::after { background: linear-gradient(to bottom, color-mix(in srgb, var(--color-deep-teal) 89%, transparent), color-mix(in srgb, var(--color-deep-teal) 96%, transparent)); }
 
@@ -176,11 +173,10 @@ html.dark .home-timeline [data-step-active]::before { background: var(--color-aq
   .home-hero h1 { font-size: clamp(2.85rem, 9.8vw, 4.8rem); }
   .home-hero::after { background: linear-gradient(to bottom, color-mix(in srgb, var(--color-deep-teal) 75%, transparent), color-mix(in srgb, var(--color-deep-teal) 94%, transparent) 60%, color-mix(in srgb, var(--color-deep-teal) 81%, transparent)); }
   .home-hero-photo img { object-position: 58% center; }
-  .home-split, .home-steps, .home-pain-cards, .home-course-grid, .home-testimonial-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-split, .home-steps, .home-pain-cards, .home-course-grid { grid-template-columns: minmax(0, 1fr); }
   .home-arch, .home-outlined-photo, .home-book-photo { inline-size: min(100%, 30rem); margin-inline: auto; }
   .home-outlined-photo { inline-size: min(calc(100% - 1rem), 23rem); }
   .home-sticky-photo { position: static; aspect-ratio: 16 / 9; }
-  .home-credential-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-track-panels { flex-direction: column; min-block-size: initial; }
   .home-track { flex: auto; min-block-size: 17rem; background: linear-gradient(to top, var(--color-deep-teal), color-mix(in srgb, var(--color-deep-teal) 70%, transparent)); }
   .home-track + .home-track { border-inline-start: none; border-block-start: 1px solid var(--home-highlight); }

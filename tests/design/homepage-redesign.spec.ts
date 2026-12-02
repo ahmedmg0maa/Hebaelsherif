@@ -23,6 +23,8 @@ test('homepage fits phone, tablet and desktop using the existing Arabic brand', 
     await expect(footer.getByRole('link', { name: 'فيسبوك', exact: true })).toHaveAttribute('href', 'https://www.facebook.com/hebaelsherifAcademy')
     await expect(footer.locator('a[href="/auth/admin"]')).toHaveCount(0)
     await expect(page.getByText(/الصور في هذه الصفحة مولّدة بالذكاء الاصطناعي|هبة الشريف على فيسبوك|صفحة هبة على فيسبوك/)).toHaveCount(0)
+    await expect(page.getByText(/مكان الاعتماد التالي|مكان تجربة مشاركة/)).toHaveCount(0)
+    await expect(page.locator('#credentials')).toContainText('Associate Certified Coach')
   }
 })
 
